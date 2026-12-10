@@ -38,7 +38,9 @@ interface QueryParams {
   title?: string;
   name?: string;
   number?: string;
+  depot?: string;
   is_random?: boolean;
+  is_search_bar?: boolean;
 }
 
 export type { ReactFormProps, ProductSearchResponse, ProductInfo, QueryParams, ProductDetail };

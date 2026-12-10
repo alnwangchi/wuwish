@@ -5,7 +5,7 @@ import DataTable from '@/components/Tables';
 import { categoryOptions, categoryTransformer } from '@/constance';
 import useAuthenticate from '@/hooks/useAuthenticate';
 import { BusinessType, ProductSearchResponse } from '@/interface';
-import { deleteMultipleProductApi, deleteProductApi, queryApi } from '@/server';
+import { deleteMultipleProductApi, deleteProductApi, queryNewestFirst } from '@/server';
 import { ExclamationCircleFilled } from '@ant-design/icons';
 import { Button, Card, Image, Input, Modal, PaginationProps, Select, Space } from 'antd';
 import { ColumnsType } from 'antd/es/table/interface';
@@ -238,7 +238,7 @@ const List = () => {
     });
 
     // fetch api
-    queryApi({
+    queryNewestFirst({
       page_size: filterParams.pagesize,
       page_number: pageNumber,
       business_type: filterParams.business_type,

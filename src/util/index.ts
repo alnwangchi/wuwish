@@ -1,5 +1,24 @@
 import { enToNameMap } from '@/constance';
 
+// 後端搜尋固定由舊到新，這裡算出「新到舊」某一頁對應的原始索引區間。
+export const getNewestFirstRange = (total: number, pageSize: number, pageNumber: number) => {
+  if (pageSize <= 0 || pageNumber < 1 || total <= 0) return null;
+
+  const start = (pageNumber - 1) * pageSize;
+  if (start >= total) return null;
+
+  const end = Math.min(start + pageSize, total);
+  const oldestIndex = total - end;
+  const newestIndex = total - 1 - start;
+
+  return {
+    oldestIndex,
+    newestIndex,
+    fromPage: Math.floor(oldestIndex / pageSize) + 1,
+    toPage: Math.floor(newestIndex / pageSize) + 1
+  };
+};
+
 export const getRandomItemsFromArray = (arr: any[] = [], count: number) => {
   const shuffledArr = arr.sort(() => 0.5 - Math.random());
   return shuffledArr.slice(0, count);

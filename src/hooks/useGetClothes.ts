@@ -1,5 +1,5 @@
 import { BusinessType, ProductInfo } from '@/interface';
-import { queryApi } from '@/server';
+import { queryNewestFirst } from '@/server';
 import { useEffect, useState } from 'react';
 
 interface useGetClothesParamsType {
@@ -18,7 +18,7 @@ export const useGetClothes = ({
 
   useEffect(() => {
     (async () => {
-      const res = await queryApi({
+      const res = await queryNewestFirst({
         business_type,
         page_number: currentPage,
         page_size: 25,

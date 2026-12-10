@@ -1,5 +1,6 @@
 'use client';
-import { QueryParams, ProductSearchResponse, ProductInfo } from '@/interface';
+import { QueryParams, ProductSearchResponse } from '@/interface';
+import { getNewestFirstRange } from '@/util';
 import axios, { AxiosResponse } from 'axios';
 import { message } from 'antd';
 
@@ -45,6 +46,42 @@ export const queryApi = async (params: QueryParams) => {
   }
 };
 
+// 搜尋 API 由舊到新分頁，列表要改成越新上傳的越前面。
+export const queryNewestFirst = async (
+  params: QueryParams
+): Promise<ProductSearchResponse | null> => {
+  const pageSize = params.page_size;
+  const firstPage = await queryApi({ ...params, page_number: 1 });
+  if (!firstPage) return null;
+
+  const total = firstPage.total_count ?? 0;
+  const range = getNewestFirstRange(total, pageSize, params.page_number);
+  if (!range) {
+    return { results: [], total_count: total };
+  }
+
+  const pageNumbers = Array.from(
+    { length: range.toPage - range.fromPage + 1 },
+    (_, index) => range.fromPage + index
+  );
+  const pages = await Promise.all(
+    pageNumbers.map((pageNumber) =>
+      pageNumber === 1
+        ? Promise.resolve(firstPage)
+        : queryApi({ ...params, page_number: pageNumber })
+    )
+  );
+  if (pages.some((page) => !page)) return null;
+
+  const baseIndex = (range.fromPage - 1) * pageSize;
+  const combined = pages.flatMap((page) => page?.results ?? []);
+  const results = combined
+    .slice(range.oldestIndex - baseIndex, range.newestIndex - baseIndex + 1)
+    .reverse();
+
+  return { results, total_count: total };
+};
+
 export const keywordSearch = async ({
   keyword,
   currentPage
@@ -52,24 +89,14 @@ export const keywordSearch = async ({
   keyword: string;
   currentPage: number;
 }) => {
-  const params = {
+  return queryNewestFirst({
     page_size: 25,
     page_number: currentPage,
     name: keyword,
     title: keyword,
     number: keyword,
     is_search_bar: true
-  };
-  try {
-    const res: AxiosResponse<ProductSearchResponse> = await AxiosInstance.get('/images/search', {
-      params
-    });
-    const { data } = res;
-    return data;
-  } catch {
-    message.error('讀取資料失敗！');
-    return null;
-  }
+  });
 };
 
 export const getClothDetail = async (id: string) => {
