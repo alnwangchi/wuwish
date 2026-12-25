@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ball_icon } from '@/lib/siteImages';
 import { FAQ } from '@/constance/faq';
 import { FAQJsonLd } from '@/seo/json-ld';
@@ -10,9 +11,9 @@ const FAQPage = () => {
   const breadcrumbItems = [
     {
       title: (
-        <a className="breadcrumb" href="/">
+        <Link className="breadcrumb" href="/">
           首頁
-        </a>
+        </Link>
       )
     },
     {

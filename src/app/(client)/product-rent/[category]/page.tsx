@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import Breadcrumb from '@/components/Breadcrumb';
 import ClothEmpty from '@/components/ClothEmpty';
 import ClothesCard from '@/components/ClothesCard';
@@ -31,16 +32,16 @@ const RentalCategoryPage = () => {
   const breadcrumbItems = [
     {
       title: (
-        <a className="breadcrumb" href="/">
+        <Link className="breadcrumb" href="/">
           首頁
-        </a>
+        </Link>
       )
     },
     {
       title: (
-        <a className="breadcrumb" href="/product-rent">
+        <Link className="breadcrumb" href="/product-rent">
           服裝租借
-        </a>
+        </Link>
       )
     },
     {

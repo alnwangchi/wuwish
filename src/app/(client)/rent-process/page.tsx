@@ -42,9 +42,9 @@ const page = () => {
   const breadcrumbItems = [
     {
       title: (
-        <a className="breadcrumb" href="/">
+        <Link className="breadcrumb" href="/">
           首頁
-        </a>
+        </Link>
       )
     },
     {

@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import CategoryItem from '@/components/CategoryItem';
 import { categoryList } from '@/constance';
 import React from 'react';
@@ -11,9 +12,9 @@ import { BreadcrumbJsonLd } from '@/seo/json-ld';
 const breadcrumbItems = [
   {
     title: (
-      <a className="breadcrumb" href="/">
+      <Link className="breadcrumb" href="/">
         首頁
-      </a>
+      </Link>
     )
   },
   {

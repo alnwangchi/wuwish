@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { detail_bg, relative_bg } from '@/lib/siteImages';
 import React from 'react';
 import Image from 'next/image';
@@ -30,23 +31,23 @@ const RentalDetailPage = () => {
   const breadcrumbItems = [
     {
       title: (
-        <a className="breadcrumb" href="/">
+        <Link className="breadcrumb" href="/">
           首頁
-        </a>
+        </Link>
       )
     },
     {
       title: (
-        <a className="breadcrumb" href="/product-rent">
+        <Link className="breadcrumb" href="/product-rent">
           服裝租借
-        </a>
+        </Link>
       )
     },
     {
       title: (
-        <a className="breadcrumb" href={`/product-rent/${category}`}>
+        <Link className="breadcrumb" href={`/product-rent/${category}`}>
           {enToNameMap[category as string]}
-        </a>
+        </Link>
       )
     },
     {

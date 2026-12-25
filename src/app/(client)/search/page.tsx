@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import ClothesCard from '@/components/ClothesCard';
 import Pagination from '@/components/Pagination';
 import ClothesContainer from '@/components/template/ClothesContainer';
@@ -38,9 +39,9 @@ const SearchPage = () => {
   const breadcrumbItems = [
     {
       title: (
-        <a className="breadcrumb" href="/">
+        <Link className="breadcrumb" href="/">
           首頁
-        </a>
+        </Link>
       )
     },
     {

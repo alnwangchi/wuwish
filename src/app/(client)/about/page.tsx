@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ABOUT } from '@/constance/about';
 import { AboutJsonLd } from '@/seo/json-ld';
 import Breadcrumb from '@/components/Breadcrumb';
@@ -7,9 +8,9 @@ const AboutPage = () => {
   const breadcrumbItems = [
     {
       title: (
-        <a className="breadcrumb" href="/">
+        <Link className="breadcrumb" href="/">
           首頁
-        </a>
+        </Link>
       )
     },
     {
