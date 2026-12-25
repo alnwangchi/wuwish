@@ -1,37 +1,12 @@
 'use client';
 import { QueryParams, ProductSearchResponse } from '@/interface';
-import { getNewestFirstRange } from '@/util';
 import axios, { AxiosResponse } from 'axios';
 import { message } from 'antd';
 
 const AxiosInstance = axios.create({
-  baseURL: `${process.env.NEXT_PUBLIC_BASE_URL}`,
+  baseURL: '/api',
   timeout: 30000
 });
-AxiosInstance.defaults.headers.get['Content-Type'] = 'application/json';
-AxiosInstance.defaults.headers.post['Content-Type'] = 'multipart/form-data';
-AxiosInstance.defaults.headers.put['Content-Type'] = 'multipart/form-data';
-
-// Add a request interceptor to set up retry configuration
-AxiosInstance.interceptors.request.use(
-  (config) => {
-    return config;
-  },
-  (error) => {
-    // Do something with request error
-    return Promise.reject(error);
-  }
-);
-
-// Add a response interceptor to handle retries
-AxiosInstance.interceptors.response.use(
-  (response) => {
-    return response;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
 
 export const queryApi = async (params: QueryParams) => {
   try {
@@ -46,41 +21,7 @@ export const queryApi = async (params: QueryParams) => {
   }
 };
 
-// 搜尋 API 由舊到新分頁。熱門推薦要改成越新上傳的越前面。
-export const queryNewestFirst = async (
-  params: QueryParams
-): Promise<ProductSearchResponse | null> => {
-  const pageSize = params.page_size;
-  const firstPage = await queryApi({ ...params, page_number: 1 });
-  if (!firstPage) return null;
-
-  const total = firstPage.total_count ?? 0;
-  const range = getNewestFirstRange(total, pageSize, params.page_number);
-  if (!range) {
-    return { results: [], total_count: total };
-  }
-
-  const pageNumbers = Array.from(
-    { length: range.toPage - range.fromPage + 1 },
-    (_, index) => range.fromPage + index
-  );
-  const pages = await Promise.all(
-    pageNumbers.map((pageNumber) =>
-      pageNumber === 1
-        ? Promise.resolve(firstPage)
-        : queryApi({ ...params, page_number: pageNumber })
-    )
-  );
-  if (pages.some((page) => !page)) return null;
-
-  const baseIndex = (range.fromPage - 1) * pageSize;
-  const combined = pages.flatMap((page) => page?.results ?? []);
-  const results = combined
-    .slice(range.oldestIndex - baseIndex, range.newestIndex - baseIndex + 1)
-    .reverse();
-
-  return { results, total_count: total };
-};
+export const queryNewestFirst = (params: QueryParams) => queryApi({ ...params, newest: true });
 
 export const keywordSearch = async ({
   keyword,

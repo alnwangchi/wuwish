@@ -25,7 +25,7 @@ interface EditModalProps {
 
 const EditModal: FC<EditModalProps> = ({ open, setOpen, data, filterParams, onSearch, setKey }) => {
   const randomKey = useId();
-  const [localPreviewImg, setLocalPreviewImg] = useState(data?.image);
+  const [localPreviewImg, setLocalPreviewImg] = useState('');
   const [file, setFile] = useState('');
   const [hasImageChanged, setHasImageChanged] = useState(false);
 
@@ -33,7 +33,7 @@ const EditModal: FC<EditModalProps> = ({ open, setOpen, data, filterParams, onSe
     resolver: yupResolver(EditSchema),
     defaultValues: {
       business_type: BusinessType.Rent,
-      category: data?.category.split('•') || [],
+      category: data?.category.split(',') || [],
       name: data?.name,
       number: data?.number,
       depot: data?.depot,
@@ -58,7 +58,7 @@ const EditModal: FC<EditModalProps> = ({ open, setOpen, data, filterParams, onSe
     try {
       const formData = new FormData();
       Object.entries(d).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
+        if (key !== 'image' && value !== undefined && value !== null) {
           formData.append(key, value);
         }
       });
@@ -94,7 +94,7 @@ const EditModal: FC<EditModalProps> = ({ open, setOpen, data, filterParams, onSe
   useEffect(() => {
     reset({
       business_type: data?.business_type,
-      category: data?.category.split('•'),
+      category: data?.category.split(','),
       name: data?.name,
       number: data?.number,
       depot: data?.depot,
@@ -104,6 +104,7 @@ const EditModal: FC<EditModalProps> = ({ open, setOpen, data, filterParams, onSe
     // 清除未 submit 的預覽圖
     return () => {
       setLocalPreviewImg('');
+      setFile('');
       setHasImageChanged(false);
     };
   }, [data, reset]);
@@ -203,7 +204,8 @@ const EditModal: FC<EditModalProps> = ({ open, setOpen, data, filterParams, onSe
             <Image
               width={500}
               height={500}
-              src={`${process.env.NEXT_PUBLIC_BASE_URL}/${data?.image}?key=${randomKey}`}
+              unoptimized
+              src={data?.image || ''}
               alt="imageUrl"
             />
           )}

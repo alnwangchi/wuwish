@@ -1,7 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
-import { db } from '@/lib/firebase';
 import { CheckOutlined, HolderOutlined, UploadOutlined } from '@ant-design/icons';
 import type { DragEndEvent } from '@dnd-kit/core';
 import { DndContext } from '@dnd-kit/core';
@@ -24,15 +23,10 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState
 } from 'react';
 
-import useAuthenticate from '@/hooks/useAuthenticate';
-import { uploadMultipleImages } from '@/lib/utils/uploadImage';
-import { collection, getDocs } from 'firebase/firestore';
-import { cloneDeep, uniqBy } from 'lodash';
-import { useRouter } from 'next/navigation';
+import { getBanners, uploadMultipleImages } from '@/lib/utils/uploadImage';
 
 interface DataType {
   key: string;
@@ -44,15 +38,6 @@ interface DataType {
 interface RowContextProps {
   setActivatorNodeRef?: (element: HTMLElement | null) => void;
   listeners?: SyntheticListenerMap;
-}
-
-function findChangedOrder(arr1: any, arr2: any) {
-  const map1 = new Map(arr1.map((item: any) => [item.key, item.order]));
-
-  return arr2.filter((item: any) => {
-    const originalOrder = map1.get(item.key);
-    return originalOrder !== undefined && originalOrder !== item.order;
-  });
 }
 
 const RowContext = createContext<RowContextProps>({});
@@ -70,44 +55,6 @@ const DragHandle: FC = () => {
     />
   );
 };
-
-const initialData: DataType[] = [
-  {
-    key: 'banner-1',
-    order: 1,
-    image: '111111'
-  },
-  {
-    key: 'banner-2',
-    order: 2,
-    image: '222222'
-  },
-  {
-    key: 'banner-3',
-    order: 3,
-    image: '333333'
-  },
-  {
-    key: 'banner-4',
-    order: 4,
-    image: ''
-  },
-  {
-    key: 'banner-5',
-    order: 5,
-    image: ''
-  },
-  {
-    key: 'banner-6',
-    order: 6,
-    image: ''
-  },
-  {
-    key: 'banner-7',
-    order: 7,
-    image: ''
-  }
-];
 
 interface RowProps extends HTMLAttributes<HTMLTableRowElement> {
   'data-row-key': string;
@@ -144,42 +91,14 @@ const Row: FC<RowProps> = (props) => {
 };
 
 const UploadBannerPage: FC = () => {
-  const isCanViewAdmin = useAuthenticate();
-  const router = useRouter();
-  const [dataSource, setDataSource] = useState<DataType[]>(initialData);
-  const originalDataSource = useRef<any>(null);
+  const [dataSource, setDataSource] = useState<DataType[]>([]);
   const [uploadedFiles, setUploadedFiles] = useState<Map<string, File>>(new Map());
   const [isUpdating, setIsUpdating] = useState(false);
 
   useEffect(() => {
-    if (!isCanViewAdmin) {
-      router.push('/login');
-    }
-  }, [isCanViewAdmin, router]);
-
-  useEffect(() => {
     const fetchBanners = async () => {
       try {
-        const querySnapshot = await getDocs(collection(db, 'banners'));
-        const banners: DataType[] = querySnapshot.docs.map((doc) => {
-          return {
-            key: doc.id,
-            order: doc.data().order || 0,
-            image: doc.data().downloadURL || ''
-          };
-        });
-
-        // 按照 order 排序
-        banners.sort((a, b) => a.order - b.order);
-
-        // 與預設資料合併，維持 7 筆資料
-        const mergedData = initialData.map((defaultItem) => {
-          const existingBanner = banners.find((banner) => banner.order === defaultItem.order);
-          return existingBanner || defaultItem;
-        });
-
-        setDataSource(mergedData);
-        originalDataSource.current = cloneDeep(mergedData);
+        setDataSource(await getBanners());
       } catch (error) {
         console.error('Error fetching banners:', error);
       }
@@ -189,7 +108,7 @@ const UploadBannerPage: FC = () => {
   }, []);
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
-    if (active.id !== over?.id) {
+    if (over && active.id !== over.id) {
       setDataSource((prevState) => {
         const activeIndex = prevState.findIndex((record) => record.key === active?.id);
         const overIndex = prevState.findIndex((record) => record.key === over?.id);
@@ -208,29 +127,12 @@ const UploadBannerPage: FC = () => {
     setIsUpdating(true);
 
     try {
-      const bannerData = dataSource.map((data, idx) => {
-        const uploadedFile = uploadedFiles.get(data.key);
-        const result = {
-          ...data,
-          uploadedFile: uploadedFile || null
-        };
-        return result;
-      });
-
-      const fileData = bannerData.filter((data) => !!data.uploadedFile);
-      const changeOrderData = findChangedOrder(originalDataSource.current, bannerData);
-
-      const uploadData = uniqBy(fileData.concat(changeOrderData), 'key');
-
-      const res = await uploadMultipleImages(uploadData);
-
+      await uploadMultipleImages(dataSource, uploadedFiles);
+      setUploadedFiles(new Map());
+      setDataSource(await getBanners());
       message.success('更新成功');
-
-      setUploadedFiles(new Map()); // 清空已上傳的檔案
-
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-
-      return bannerData;
+    } catch {
+      message.error('輪播圖片更新失敗');
     } finally {
       setIsUpdating(false);
     }
@@ -330,7 +232,7 @@ const UploadBannerPage: FC = () => {
               onClick={handleConfirmUpdate}
               size="middle"
               loading={isUpdating}
-              disabled={isUpdating}
+              disabled={isUpdating || dataSource.length !== 7}
             >
               確認更新
             </Button>

@@ -4,13 +4,11 @@ import InputField from '@/components/Input/Input';
 import InputNumberField from '@/components/InputNumber/InputNumber';
 import { categoryOptions } from '@/constance';
 import { createSchema, CreateFormValues } from '@/constance/schema';
-import useAuthenticate from '@/hooks/useAuthenticate';
 import { BusinessType } from '@/interface';
 import { postProductApi } from '@/server';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Button, Card, message, Select } from 'antd';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Controller, SubmitHandler, useForm } from 'react-hook-form';
 
 const UploadPage = () => {
@@ -18,7 +16,6 @@ const UploadPage = () => {
     register,
     resetField,
     handleSubmit,
-    watch,
     formState: { errors },
     clearErrors,
     control
@@ -31,14 +28,6 @@ const UploadPage = () => {
   });
   const [previewImg, setPreviewImg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const isCanViewAdmin = useAuthenticate();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!isCanViewAdmin) {
-      router.push('/login');
-    }
-  }, [isCanViewAdmin, router]);
 
   const handleUploadImage = (e: any) => {
     if (e.target?.files?.[0]) {
@@ -68,7 +57,7 @@ const UploadPage = () => {
     setIsLoading(true);
 
     try {
-      const results = await uploadPromises();
+      if ((await uploadPromises()) !== 'success') return;
 
       setPreviewImg('');
       resetField('image');
@@ -141,8 +130,7 @@ const UploadPage = () => {
             <input
               type="file"
               accept=".jpg, .jpeg, .png, .gif, .webp, .svg, .bmp"
-              {...register('image')}
-              onChange={handleUploadImage}
+              {...register('image', { onChange: handleUploadImage })}
             />
             {errors.image && <p className="errorInput">{errors.image.message}</p>}
           </div>

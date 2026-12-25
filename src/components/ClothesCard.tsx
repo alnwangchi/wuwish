@@ -11,7 +11,7 @@ interface ClothesCardProps {
 const ClothesCard: FC<ClothesCardProps> = ({ href, src, alt = '' }) => {
   return (
     <Link href={href}>
-      <Image width={237} height={315} src={src} alt={alt} />
+      <Image unoptimized width={237} height={315} src={src} alt={alt} />
     </Link>
   );
 };

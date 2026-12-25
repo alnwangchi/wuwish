@@ -61,7 +61,7 @@
 }
 
 body {
-  background-image: url('./../assets/img/bg.png');
+  background-image: url('https://fxxayzfxciqugemtwepo.supabase.co/storage/v1/object/public/wuwish-site/bg.png');
   background-repeat: no-repeat;
   background-position: center;
   background-size: cover;

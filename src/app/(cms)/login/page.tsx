@@ -1,6 +1,6 @@
 'use client';
 import React from 'react';
-import { DevTool } from '@hookform/devtools';
+import { message } from 'antd';
 import { useForm, SubmitHandler, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
@@ -27,15 +27,15 @@ const Login = () => {
     resolver: yupResolver(loginSchema)
   });
 
-  const onSubmit: SubmitHandler<FormValues> = (data) => {
-    // check whether pass authentication
-    if (authenticationService(data.account, data.password)) {
+  const onSubmit: SubmitHandler<FormValues> = async (data) => {
+    if (await authenticationService(data.account, data.password).catch(() => false)) {
       router.push('/dashboard/list');
+    } else {
+      message.error('登入失敗，請確認帳號密碼與管理員權限');
     }
   };
   return (
     <div className="container mx-auto flex	justify-center p-4">
-      {/* <DevTool control={control} placement='top-right' /> */}
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col">
         <Controller
           control={control}

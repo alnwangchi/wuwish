@@ -1,4 +1,4 @@
-import ball_icon from '@/assets/img/ball_icon.png';
+import { ball_icon } from '@/lib/siteImages';
 import { FAQ } from '@/constance/faq';
 import { FAQJsonLd } from '@/seo/json-ld';
 import { Divider } from 'antd';

@@ -1,5 +1,5 @@
+import { category_item } from '@/lib/siteImages';
 import React, { FC } from 'react';
-import category_item from '@/assets/img/category_item.png';
 import Image from 'next/image';
 import Link from 'next/link';
 import { eventTracker } from '@/ga/utils/eventTracker';

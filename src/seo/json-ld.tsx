@@ -11,7 +11,7 @@ export const LocalBusinessJsonLd = () => {
     alternateName: '神龍變裝',
     description:
       '台北西門町專業服裝出租店，提供動漫角色、節慶造型、創意變裝等服裝租借服務，超過百款服裝道具，支援派對、拍攝、快閃等各式活動。',
-    image: ['https://www.wuwish.com.tw/logo.png', 'https://www.wuwish.com.tw/og.jpg'],
+    image: ['https://fxxayzfxciqugemtwepo.supabase.co/storage/v1/object/public/wuwish-site/main_logo.png', 'https://fxxayzfxciqugemtwepo.supabase.co/storage/v1/object/public/wuwish-site/og.jpg'],
     url: 'https://www.wuwish.com.tw/',
     telephone: '+886-968-270-178',
     email: 'wuwish88@gmail.com',
@@ -288,7 +288,7 @@ export const AboutJsonLd = () => {
     url: 'https://www.wuwish.com.tw/about',
     logo: {
       '@type': 'ImageObject',
-      url: 'https://www.wuwish.com.tw/logo.png',
+      url: 'https://fxxayzfxciqugemtwepo.supabase.co/storage/v1/object/public/wuwish-site/main_logo.png',
       width: '200',
       height: '200'
     },

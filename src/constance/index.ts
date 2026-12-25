@@ -50,5 +50,3 @@ export const categoryTransformer = (category: string) => {
       .join(' • ')
   );
 };
-
-export const authorization = { account: 'admin', password: 'dragonpassword' };

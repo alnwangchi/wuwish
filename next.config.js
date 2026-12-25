@@ -1,26 +1,22 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {
+module.exports = {
   images: {
+    unoptimized: true,
     remotePatterns: [
       {
-        protocol: 'http',
-        hostname: '52.197.117.77',
-        port: '9527',
-        pathname: '/**'
+        protocol: 'https',
+        hostname: 'fxxayzfxciqugemtwepo.supabase.co',
+        pathname: '/storage/v1/object/public/wuwish-site/**'
       },
       {
         protocol: 'https',
-        hostname: 'www.wuwish.com.tw',
-        port: '9527',
-        pathname: '/**'
-      },
-      {
-        protocol: 'https',
-        hostname: 'firebasestorage.googleapis.com',
-        pathname: '/**'
+        hostname: 'fxxayzfxciqugemtwepo.supabase.co',
+        pathname: '/storage/v1/object/sign/wuwish-rent-import/**'
       }
     ]
+  },
+  async headers() {
+    if (process.env.WUWISH_LIVE === 'true') return [];
+    return [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }];
   }
 };
-
-module.exports = nextConfig;

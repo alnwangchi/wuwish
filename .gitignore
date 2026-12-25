@@ -33,3 +33,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Private local API lab bundle and access token
+/api-lab/.local/
+/api-lab/WuWish-API.html

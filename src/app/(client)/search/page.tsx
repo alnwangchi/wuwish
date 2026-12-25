@@ -83,7 +83,7 @@ const SearchPage = () => {
               href={`/product-rent/${slugify(displayCategory, {
                 lower: true
               })}/${p.image_id}`}
-              src={`${process.env.NEXT_PUBLIC_BASE_URL}/${p.image_path}`}
+              src={p.image_path}
               key={p.image_id}
               alt={generateImgAlt('服裝', displayCategory, p.info.title, p.info.name)}
             />

@@ -3,13 +3,12 @@
 import EditModal from '@/components/EditModal';
 import DataTable from '@/components/Tables';
 import { categoryOptions, categoryTransformer } from '@/constance';
-import useAuthenticate from '@/hooks/useAuthenticate';
 import { BusinessType, ProductSearchResponse } from '@/interface';
 import { deleteMultipleProductApi, deleteProductApi, queryApi } from '@/server';
 import { ExclamationCircleFilled } from '@ant-design/icons';
 import { Button, Card, Image, Input, Modal, PaginationProps, Select, Space } from 'antd';
 import { ColumnsType } from 'antd/es/table/interface';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import React, { useCallback, useEffect, useState } from 'react';
 
 const { Search } = Input;
@@ -80,9 +79,6 @@ const defaultParam = {
 };
 
 const List = () => {
-  const isCanViewAdmin = useAuthenticate();
-  const router = useRouter();
-
   const [filterParams, setFilterParams] = useState<DefaultParamType>(defaultParam);
   const [filterData, setFilterData] = useState<ProductSearchResponse>({
     results: [],
@@ -162,9 +158,7 @@ const List = () => {
     {
       title: '圖片',
       dataIndex: 'image',
-      render: (image) => (
-        <Image width={80} src={`${process.env.NEXT_PUBLIC_BASE_URL}/${image}`} alt="imageUrl" />
-      )
+      render: (image) => <Image width={80} src={image} alt="imageUrl" />
     },
     {
       title: '類別',
@@ -290,12 +284,6 @@ const List = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterParams]);
-
-  useEffect(() => {
-    if (!isCanViewAdmin) {
-      router.push('/login');
-    }
-  }, [isCanViewAdmin, router]);
 
   return (
     <div className="container py-10">

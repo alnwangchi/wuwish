@@ -1,9 +1,6 @@
+import { faq_icon_1 as icon1, faq_icon_2 as icon2, faq_icon_3 as icon3, faq_icon_4 as icon4 } from '@/lib/siteImages';
 import Image from 'next/image';
 
-import icon1 from '@/assets/img/faq_icon-1.png';
-import icon2 from '@/assets/img/faq_icon-2.png';
-import icon3 from '@/assets/img/faq_icon-3.png';
-import icon4 from '@/assets/img/faq_icon-4.png';
 
 export const FAQ = [
   {

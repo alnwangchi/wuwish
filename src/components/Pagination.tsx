@@ -1,10 +1,10 @@
 'use client';
+import { pagination_bg } from '@/lib/siteImages';
 import React, { FC, useState } from 'react';
 import type { PaginationProps } from 'antd';
 import { Pagination as AntdPagination } from 'antd';
 import clsx from 'clsx';
 import Image from 'next/image';
-import pagination_bg from '@/assets/img/pagination_bg.png';
 import { MdKeyboardDoubleArrowLeft, MdKeyboardDoubleArrowRight } from 'react-icons/md';
 import { isNumber } from 'lodash';
 interface PaginationPropsCustomize {

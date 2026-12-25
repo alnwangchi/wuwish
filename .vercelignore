@@ -1,0 +1,6 @@
+api-lab
+scripts
+supabase
+docs
+.env*.local
+*.pem

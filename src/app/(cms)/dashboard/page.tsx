@@ -1,19 +1,13 @@
 'use client';
-import useAuthenticate from '@/hooks/useAuthenticate';
 import { Spin } from 'antd';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 const Dashboard = () => {
   const router = useRouter();
-  const isCanViewAdmin = useAuthenticate();
   useEffect(() => {
-    if (isCanViewAdmin) {
-      router.push('/dashboard/list');
-    } else {
-      router.push('/login');
-    }
-  }, [isCanViewAdmin, router]);
+    router.replace('/dashboard/list');
+  }, [router]);
 
   return (
     <div className="flex flex-col items-center gap-4">

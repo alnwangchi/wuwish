@@ -1,9 +1,9 @@
 'use client';
+import { carousel_bg } from '@/lib/siteImages';
 import Carousel from '@/components/Carousel';
 import CategoryItem from '@/components/CategoryItem';
 import CategoryContainer from '@/components/template/CategoryContainer';
 import { categoryList } from '@/constance';
-import carousel_bg from '@/assets/img/carousel_bg.png';
 import Image from 'next/image';
 import slugify from 'slugify';
 import { LocalBusinessJsonLd } from '@/seo/json-ld';

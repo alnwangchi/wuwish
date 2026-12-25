@@ -1,7 +1,5 @@
+import { navItem_bg, ball_icon, yellow } from '@/lib/siteImages';
 import React, { Dispatch, FC, SetStateAction } from 'react';
-import navItem_bg from '@/assets/img/navItem_bg.png';
-import ball_icon from '@/assets/img/ball_icon.png';
-import yellow from '@/assets/img/yellow.svg';
 import Image from 'next/image';
 import Link from 'next/link';
 

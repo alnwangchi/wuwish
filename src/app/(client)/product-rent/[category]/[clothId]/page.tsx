@@ -1,8 +1,7 @@
 'use client';
+import { detail_bg, relative_bg } from '@/lib/siteImages';
 import React from 'react';
 import Image from 'next/image';
-import detail_bg from '@/assets/img/detail_bg.png';
-import relative_bg from '@/assets/img/relative_bg.png';
 import ClothesCard from '@/components/ClothesCard';
 import DetailCard from '@/components/DetailCard';
 import ClothesContainer from '@/components/template/ClothesContainer';
@@ -92,8 +91,8 @@ const RentalDetailPage = () => {
           {cloth?.map((p) => (
             <ClothesCard
               href={`/product-rent/${category}/${p.image_id}`}
-              key="d"
-              src={`${process.env.NEXT_PUBLIC_BASE_URL}/${p.image_path}`}
+              key={p.image_id}
+              src={p.image_path}
               alt={generateImgAlt('服裝租借 ', p.info.category, p.info.title, p.info.name)}
             />
           ))}

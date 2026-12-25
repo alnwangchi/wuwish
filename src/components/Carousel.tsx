@@ -1,27 +1,26 @@
 'use client';
 
+import {
+  draganball_1,
+  draganball_2,
+  draganball_3,
+  draganball_4,
+  draganball_5,
+  draganball_6,
+  draganball_7,
+  carousel_right,
+  carousel_left,
+  c1
+} from '@/lib/siteImages';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image, { type StaticImageData } from 'next/image';
 import type { Settings } from 'react-slick';
-import { db } from '@/lib/firebase';
-
-import draganball_1 from '@/assets/img/draganball_1.png';
-import draganball_2 from '@/assets/img/draganball_2.png';
-import draganball_3 from '@/assets/img/draganball_3.png';
-import draganball_4 from '@/assets/img/draganball_4.png';
-import draganball_5 from '@/assets/img/draganball_5.png';
-import draganball_6 from '@/assets/img/draganball_6.png';
-import draganball_7 from '@/assets/img/draganball_7.png';
-
-import carousel_right from '@/assets/img/carousel_right.png';
-import carousel_left from '@/assets/img/carousel_left.png';
+import { getBanners } from '@/lib/utils/uploadImage';
 
 // Import css files
 import 'slick-carousel/slick/slick.css';
 import 'slick-carousel/slick/slick-theme.css';
 
-import c1 from '@/assets/img/c1.jpg';
-import { collection, getDocs } from 'firebase/firestore';
 import Slider from './SlickSliderClient';
 
 const paginationImg = [
@@ -79,29 +78,18 @@ export default function Carousel() {
   useEffect(() => {
     const fetchBanners = async () => {
       try {
-        const querySnapshot = await getDocs(collection(db, 'banners'));
-
-        const banners = querySnapshot.docs
-          .map((doc) => {
-            return {
-              order: doc.data().order || 0,
-              src: doc.data().downloadURL || '',
-              alt: doc.data().imageAlt || ''
-            };
-          })
-          .filter((banner): banner is BannerImage => !!banner.src);
-
-        banners.sort((a, b) => a.order - b.order);
-
-        setImages(banners.length > 0 ? banners : fallbackImages);
+        const banners = await getBanners();
+        setImages(
+          banners.length
+            ? banners.map(({ order, image, imageAlt }) => ({
+                order,
+                src: image,
+                alt: imageAlt || ''
+              }))
+            : fallbackImages
+        );
       } catch (error) {
-        const errorCode =
-          typeof error === 'object' && error && 'code' in error ? error.code : undefined;
-        console.error('[Carousel] fetch banners failed', {
-          projectId: db.app.options.projectId,
-          errorCode,
-          error
-        });
+        console.error('[Carousel] fetch banners failed', error);
         setImages(fallbackImages);
       } finally {
         setIsLoading(false);
@@ -135,6 +123,7 @@ export default function Carousel() {
         {images.map((image, index: number) => (
           <div key={getImageKey(image)} className="relative aspect-[1348/605] w-full">
             <Image
+              unoptimized={typeof image.src === 'string'}
               src={image.src}
               alt={image.alt || '活動檔期公告輪播'}
               fill

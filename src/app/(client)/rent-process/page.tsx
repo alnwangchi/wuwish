@@ -1,10 +1,7 @@
+import { step2, step3, step4, rental_bg } from '@/lib/siteImages';
 import { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import step2 from '@/assets/img/step2.png';
-import step3 from '@/assets/img/step3.png';
-import step4 from '@/assets/img/step4.png';
-import rental_bg from '@/assets/img/rental_bg.png';
 import Arrows from '@/components/Arrows';
 import Breadcrumb from '@/components/Breadcrumb';
 import Hexagon from '@/components/Hexagon';
@@ -21,7 +18,7 @@ export const metadata: Metadata = {
     siteName: '神龍變裝',
     images: [
       {
-        url: 'https://www.wuwish.com.tw/og.jpg',
+        url: 'https://fxxayzfxciqugemtwepo.supabase.co/storage/v1/object/public/wuwish-site/og.jpg',
         width: 1200,
         height: 630,
         alt: '神龍變裝租借流程'
@@ -34,7 +31,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: '租借流程 - 神龍變裝',
     description: '了解神龍變裝的服裝租借流程，從詢問估價到取件，簡單四步驟完成租借。',
-    images: ['https://www.wuwish.com.tw/og.jpg']
+    images: ['https://fxxayzfxciqugemtwepo.supabase.co/storage/v1/object/public/wuwish-site/og.jpg']
   },
   alternates: {
     canonical: 'https://www.wuwish.com.tw/rent-process'

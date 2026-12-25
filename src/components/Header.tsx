@@ -1,7 +1,5 @@
 'use client';
-import icon_line from '@/assets/img/icon_line.png';
-import main_logo from '@/assets/img/main_logo.png';
-import search_icon from '@/assets/img/search_icon.png';
+import { icon_line, main_logo, search_icon } from '@/lib/siteImages';
 import type { InputRef } from 'antd';
 import { Input } from 'antd';
 import clsx from 'clsx';

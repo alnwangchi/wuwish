@@ -40,6 +40,7 @@ interface QueryParams {
   number?: string;
   depot?: string;
   is_random?: boolean;
+  newest?: boolean;
   is_search_bar?: boolean;
 }
 

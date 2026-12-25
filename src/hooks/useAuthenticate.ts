@@ -1,27 +1,25 @@
 'use client';
-import { authorization } from '@/constance';
-import { getCookie, setCookie } from 'cookies-next';
+import { useEffect, useState } from 'react';
 
-export const authenticationService = (account: string, password: string) => {
-  if (account === authorization.account && password === authorization.password) {
-    setCookie('account', authorization.account);
-    setCookie('password', authorization.password);
-    return true;
-  }
-  return false;
-};
+export async function authenticationService(account: string, password: string) {
+  const response = await fetch('/api/session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ account, password })
+  });
+  return response.ok;
+}
 
-const useAuthenticate = () => {
-  if (
-    authenticationService(
-      (getCookie('account') as string) || '',
-      (getCookie('password') as string) || ''
-    )
-  ) {
-    return true;
-  } else {
-    return false;
-  }
-};
-
-export default useAuthenticate;
+export default function useAuthenticate() {
+  const [allowed, setAllowed] = useState<boolean>();
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/session', { cache: 'no-store', signal: controller.signal })
+      .then((response) => setAllowed(response.ok))
+      .catch(() => {
+        if (!controller.signal.aborted) setAllowed(false);
+      });
+    return () => controller.abort();
+  }, []);
+  return allowed;
+}

@@ -1,11 +1,7 @@
 'use client';
-import mainLogo from '@/assets/img/main_logo.png';
 
+import { main_logo as mainLogo, footer_fb, footer_ig, footer_line, footer_comment } from '@/lib/siteImages';
 import Image from 'next/image';
-import footer_fb from '@/assets/img/footer_fb.png';
-import footer_ig from '@/assets/img/footer_ig.png';
-import footer_line from '@/assets/img/footer_line.png';
-import footer_comment from '@/assets/img/footer_comment.png';
 import Link from 'next/link';
 import { eventTracker } from '@/ga/utils/eventTracker';
 import NavItem from './NavItem';
