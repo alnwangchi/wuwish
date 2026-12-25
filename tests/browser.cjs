@@ -114,7 +114,7 @@ async function browserCheck(origin) {
       if (width === 390) {
         await input.press('Enter');
       } else {
-        await page.locator('section.fixed img[aria-label="搜尋服裝"]').click();
+        await page.locator('section.fixed button[aria-label="送出搜尋"]').click();
       }
       await page.waitForURL(
         (url) => url.pathname === '/search' && url.searchParams.get('keyword') === '公主'

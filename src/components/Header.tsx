@@ -135,7 +135,9 @@ const Header = () => {
                     onPressEnter={onSearch}
                     ref={desktopInputRef}
                   />
-                  <span
+                  <button
+                    type="button"
+                    aria-label="送出搜尋"
                     onClick={() => handleSearch(desktopInputRef.current?.input?.value)}
                     className="absolute right-0 top-1/2 -translate-y-1/2 p-1"
                   >
@@ -144,11 +146,10 @@ const Header = () => {
                       src={search_icon}
                       width={25}
                       height={25}
-                      alt="line"
+                      alt=""
                       preload
-                      aria-label="搜尋服裝"
                     />
-                  </span>
+                  </button>
                 </div>
               </div>
               <nav className="flex gap-2">
@@ -219,7 +220,9 @@ const Header = () => {
               onPressEnter={onSearch}
               ref={panelInputRef}
             />
-            <span
+            <button
+              type="button"
+              aria-label="送出搜尋"
               onClick={() => handleSearch(panelInputRef.current?.input?.value)}
               className="absolute right-0 top-1/2 -translate-y-1/2 p-1"
             >
@@ -228,10 +231,10 @@ const Header = () => {
                 src={search_icon}
                 width={25}
                 height={25}
-                alt="line"
+                alt=""
                 preload
               />
-            </span>
+            </button>
           </div>
           <nav className="flex flex-col items-center gap-2">
             <NavItem text="租借流程" href="/rent-process" onNavigate={closeMenu} />
