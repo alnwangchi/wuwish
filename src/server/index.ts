@@ -46,7 +46,7 @@ export const queryApi = async (params: QueryParams) => {
   }
 };
 
-// 搜尋 API 由舊到新分頁，列表要改成越新上傳的越前面。
+// 搜尋 API 由舊到新分頁。熱門推薦要改成越新上傳的越前面。
 export const queryNewestFirst = async (
   params: QueryParams
 ): Promise<ProductSearchResponse | null> => {
@@ -89,14 +89,24 @@ export const keywordSearch = async ({
   keyword: string;
   currentPage: number;
 }) => {
-  return queryNewestFirst({
+  const params = {
     page_size: 25,
     page_number: currentPage,
     name: keyword,
     title: keyword,
     number: keyword,
     is_search_bar: true
-  });
+  };
+  try {
+    const res: AxiosResponse<ProductSearchResponse> = await AxiosInstance.get('/images/search', {
+      params
+    });
+    const { data } = res;
+    return data;
+  } catch {
+    message.error('讀取資料失敗！');
+    return null;
+  }
 };
 
 export const getClothDetail = async (id: string) => {
