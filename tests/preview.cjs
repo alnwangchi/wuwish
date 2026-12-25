@@ -2,7 +2,10 @@
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { setTimeout: delay } = require('node:timers/promises');
-const origin = 'http://127.0.0.1:3200';
+const deployed = process.env.CHECK_VERCEL === 'true';
+const origin = deployed
+  ? 'https://wuwish-kttm-git-preview-supabase-st-938902-alnwangchis-projects.vercel.app'
+  : 'http://127.0.0.1:3200';
 const storage = 'https://fxxayzfxciqugemtwepo.supabase.co/storage/v1/object/';
 
 async function get(path) {
@@ -47,7 +50,29 @@ async function check() {
   console.log('Storefront OK: 4485 rentals, no sale items, search, order, detail, 7 banners and images');
 }
 
+async function verify() {
+  await check();
+  if (process.env.CHECK_BROWSER === 'true') await require('./browser.cjs').browserCheck(origin);
+}
+
 async function main() {
+  if (deployed) {
+    const sha = process.env.GITHUB_SHA;
+    if (!sha) throw Error('Expected a GitHub Actions commit');
+    for (let attempt = 0; attempt < 30; ++attempt) {
+      const response = await fetch(origin + '/', {
+        method: 'HEAD', signal: AbortSignal.timeout(15000)
+      }).catch(() => null);
+      if (response?.ok && response.headers.get('x-wuwish-revision') === sha) {
+        console.log('Testing deployed Vercel revision', sha);
+        return verify();
+      }
+      if (attempt % 5 === 0) console.log('Waiting for Vercel', response?.status,
+        response?.headers.get('x-wuwish-revision')?.slice(0,7));
+      await delay(10000);
+    }
+    throw Error('The preview URL did not serve the expected revision');
+  }
   const app = spawn(process.execPath, [require.resolve('next/dist/bin/next'), 'start',
     '--hostname', '127.0.0.1', '--port', '3200'], { stdio:'inherit' });
   try {
@@ -56,8 +81,7 @@ async function main() {
       if (await fetch(origin + '/api/session').catch(() => null)) break;
       await delay(300);
     }
-    await check();
-    if (process.env.CHECK_BROWSER === 'true') await require('./browser.cjs').browserCheck(origin);
+    await verify();
   } finally {
     app.kill();
   }

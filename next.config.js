@@ -17,6 +17,10 @@ module.exports = {
   },
   async headers() {
     if (process.env.WUWISH_LIVE === 'true') return [];
-    return [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }];
+    const headers = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
+    if (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_SHA) {
+      headers.push({ key: 'X-WuWish-Revision', value: process.env.VERCEL_GIT_COMMIT_SHA });
+    }
+    return [{ source: '/:path*', headers }];
   }
 };
