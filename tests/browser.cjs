@@ -5,9 +5,9 @@ const card = 'a[href*="/product-rent/"] img[src*="/object/sign/"]';
 
 async function loaded(page, selector) {
   const image = page.locator(selector).first();
-  await image.waitFor({state:'visible'});
+  await image.waitFor({ state: 'visible' });
   await image.scrollIntoViewIfNeeded();
-  await image.evaluate(el => el.decode());
+  await image.evaluate((el) => el.decode());
   assert.ok((await image.getAttribute('src')).startsWith(bucket));
   return image;
 }
@@ -22,53 +22,118 @@ async function checkLayout(page) {
     [1440, 1080, 24, 5]
   ]) {
     await page.setViewportSize({ width: viewport, height: 900 });
-    const actual = await grid.evaluate(el => {
+    const actual = await grid.evaluate((el) => {
       const style = getComputedStyle(el);
-      return [el.offsetWidth, parseFloat(style.paddingLeft), style.gridTemplateColumns.split(' ').length];
+      return [
+        el.offsetWidth,
+        parseFloat(style.paddingLeft),
+        style.gridTemplateColumns.split(' ').length
+      ];
     });
     assert.deepEqual(actual, [container, padding, columns], 'Homepage layout at ' + viewport);
   }
   console.log('Layout OK: 390, 640, 768, 1024, 1440');
 }
 
+// Only the browser sees these fixtures. No credentials or live write requests.
+async function checkDashboard(browser, origin) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.setDefaultTimeout(15000);
+  const writes = [];
+  const image = bucket + 'public/wuwish-site/main_logo.png';
+  const product = {
+    image_id: 'a'.repeat(32),
+    image_path: image,
+    info: { business_type: 'rent', category: 'disney', name: '測試服裝', title: '測試劇名' }
+  };
+  await page.route('**/api/**', (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (request.method() !== 'GET') {
+      writes.push(path);
+      return route.abort();
+    }
+    if (path === '/api/session') return route.fulfill({ json: { authenticated: true } });
+    if (path === '/api/images/search')
+      return route.fulfill({ json: { results: [product], total_count: 1 } });
+    if (path === '/api/banners')
+      return route.fulfill({
+        json: Array.from({ length: 7 }, (_, i) => ({
+          key: 'banner-' + (i + 1),
+          order: i + 1,
+          image
+        }))
+      });
+    return route.abort();
+  });
+  await page.goto(origin + '/dashboard/list');
+  await page.getByRole('button', { name: /編\s*輯/ }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.waitFor();
+  const name = dialog.getByPlaceholder('孫悟空');
+  assert.equal(await name.inputValue(), product.info.name);
+  await name.fill('測試修改');
+  await dialog.getByText('表單狀態：已變更', { exact: false }).waitFor();
+  await page.goto(origin + '/dashboard/upload');
+  await page.locator('form button[type=submit]').click();
+  await page.getByText('名稱是必填欄位').waitFor();
+  await page.goto(origin + '/dashboard/banner');
+  await page.locator('tr[data-row-key="banner-7"]').waitFor();
+  assert.equal(await page.locator('tr[data-row-key]').count(), 7);
+  assert.deepEqual(writes, []);
+  console.log('CMS OK: edit dialog, form validation and 7 banner rows with isolated fixtures');
+  await page.close();
+}
+
 async function browserCheck(origin) {
-  const browser = await chromium.launch({ channel:'chrome' });
+  const browser = await chromium.launch({ channel: 'chrome' });
   try {
-    for (const width of [1440,390]) {
-      const page = await browser.newPage({viewport:{width,height:900}});
+    if (origin.startsWith('http://127.0.0.1:')) await checkDashboard(browser, origin);
+    for (const width of [1440, 390]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
       page.setDefaultTimeout(15000);
       const oldSources = new Set();
-      page.on('request', req => {
+      page.on('request', (req) => {
         const url = new URL(req.url());
-        if (url.port==='9527' || /firebase|firestore|wuwish\.com\.tw$/.test(url.hostname))
+        if (url.port === '9527' || /firebase|firestore|wuwish\.com\.tw$/.test(url.hostname))
           oldSources.add(url.hostname);
       });
       await page.goto(origin + '/');
-      await loaded(page,'img[src*="/object/public/wuwish-site/main_logo.png"]:visible');
-      await loaded(page,'.slick-active img[src*="/object/sign/"]');
+      await loaded(page, 'img[src*="/object/public/wuwish-site/main_logo.png"]:visible');
+      await loaded(page, '.slick-active img[src*="/object/sign/"]');
       if (width === 1440) await checkLayout(page);
       await page.goto(origin + '/product-rent/disney');
-      const item = await loaded(page,card);
+      const item = await loaded(page, card);
       const href = await item.locator('..').getAttribute('href');
       await item.click();
       await page.waitForURL(origin + href);
-      await loaded(page,'img[src*="/object/sign/"][width="460"]');
-      await page.getByRole('button', {name:'搜尋服裝', exact:true}).click();
+      await loaded(page, 'img[src*="/object/sign/"][width="460"]');
+      await page.getByRole('button', { name: '搜尋服裝', exact: true }).click();
       const input = page.locator('section.fixed input[placeholder="輸入文字 搜尋服裝"]');
       await input.fill('公主');
-      await input.press('Enter');
-      await page.waitForURL(url => url.pathname === '/search' && url.searchParams.get('keyword') === '公主');
-      await page.getByRole('button', {name:'搜尋服裝', exact:true}).waitFor();
-      await loaded(page,card);
+      if (width === 390) {
+        await input.press('Enter');
+      } else {
+        await page.locator('section.fixed img[aria-label="搜尋服裝"]').click();
+      }
+      await page.waitForURL(
+        (url) => url.pathname === '/search' && url.searchParams.get('keyword') === '公主'
+      );
+      await page.getByRole('button', { name: '搜尋服裝', exact: true }).waitFor();
+      await loaded(page, card);
       await page.goto(origin + '/dashboard/list');
       await page.waitForURL(origin + '/login');
       await page.locator('form input[type="password"]').waitFor();
-      assert.equal(oldSources.size,0,'Unexpected legacy requests');
-      console.log('Browser OK',width,'homepage, carousel, category, detail, search and admin redirect');
+      assert.equal(oldSources.size, 0, 'Unexpected legacy requests');
+      console.log(
+        'Browser OK',
+        width,
+        'homepage, carousel, category, detail, search and admin redirect'
+      );
       await page.close();
     }
   } finally {
     await browser.close();
   }
 }
-module.exports = {browserCheck};
+module.exports = { browserCheck };

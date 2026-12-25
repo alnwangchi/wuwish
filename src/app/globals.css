@@ -1,4 +1,4 @@
-@import "tailwindcss" source("../") important;
+@import 'tailwindcss' source('../') important;
 
 @theme {
   --color-primary-dk: #010a0f;
@@ -14,13 +14,19 @@
 /* Keep the existing storefront widths independent of the grid breakpoints. */
 @utility container {
   @apply mx-auto px-4;
-  @media (width >= 640px) { max-width: 640px; }
+  @media (width >= 640px) {
+    max-width: 640px;
+  }
   @media (width >= 768px) {
     @apply px-6;
     max-width: 768px;
   }
-  @media (width >= 960px) { max-width: 960px; }
-  @media (width >= 1080px) { max-width: 1080px; }
+  @media (width >= 960px) {
+    max-width: 960px;
+  }
+  @media (width >= 1080px) {
+    max-width: 1080px;
+  }
 }
 
 @font-face {
@@ -39,13 +45,17 @@
 
 @layer base {
   /* Preserve the v3 preflight defaults used by forms and dividers. */
-  *, ::before, ::after {
+  *,
+  ::before,
+  ::after {
     @apply border-gray-200;
   }
-  button:enabled, [role="button"]:not(:disabled) {
+  button:enabled,
+  [role='button']:not(:disabled) {
     @apply cursor-pointer;
   }
-  input::placeholder, textarea::placeholder {
+  input::placeholder,
+  textarea::placeholder {
     @apply text-gray-400;
   }
   body {
