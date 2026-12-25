@@ -20,11 +20,18 @@ export default function ProductGrid({ products, category, className, children }:
         className
       )}
     >
-      {products.map((item) => {
+      {products.map((item, index) => {
         const { href, alt } = productCard(item, category);
         return (
-          <Link href={href} key={item.image_id}>
-            <Image unoptimized width={237} height={315} src={item.image_path} alt={alt} />
+          <Link href={href} key={item.image_id} prefetch={false}>
+            <Image
+              unoptimized
+              fetchPriority={index === 0 ? 'high' : 'auto'}
+              width={237}
+              height={315}
+              src={item.image_path}
+              alt={alt}
+            />
           </Link>
         );
       })}

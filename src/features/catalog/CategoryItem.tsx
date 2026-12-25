@@ -14,6 +14,7 @@ const CategoryItem: FC<CategoryItemProps> = ({ href, text, alt = '神龍變裝�
   return (
     <Link
       href={href}
+      prefetch={false}
       className="group relative w-full max-w-[230px] hover:hue-rotate-[220deg]"
       onClick={() => {
         eventTracker('click', {

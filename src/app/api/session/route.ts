@@ -1,3 +1,4 @@
+import { readJson } from '@/server/requestBody';
 import { NextRequest } from 'next/server';
 import { admin, ApiError, fail, json, sameOrigin, session, supabase } from '@/server/supabase';
 
@@ -15,8 +16,18 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     sameOrigin(req);
-    const { account, password } = await req.json();
-    if (typeof account !== 'string' || typeof password !== 'string' || !password)
+    const body = await readJson(req);
+    if (!body || typeof body !== 'object' || !('account' in body) || !('password' in body))
+      throw new ApiError(400);
+    const { account, password } = body;
+    if (
+      typeof account !== 'string' ||
+      !account.trim() ||
+      account.length > 320 ||
+      typeof password !== 'string' ||
+      !password ||
+      password.length > 4096
+    )
       throw new ApiError(400);
     const data = await supabase<{
       access_token: string;

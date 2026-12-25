@@ -51,6 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <head>
+        <link rel="preconnect" href="https://fxxayzfxciqugemtwepo.supabase.co" />
         {process.env.WUWISH_LIVE === 'true' && (
           <>
             <Analytics />

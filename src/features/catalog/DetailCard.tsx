@@ -20,6 +20,8 @@ const DetailCard: FC<DetailCardProps> = (props) => {
       <div className="f-center w-full sm:w-2/4 sm:justify-start">
         <Image
           unoptimized
+          loading="eager"
+          fetchPriority="high"
           src={src}
           alt={generateImgAlt('服裝租借 ', displayCategory, title, name)}
           width={460}

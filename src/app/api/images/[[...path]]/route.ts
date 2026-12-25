@@ -1,3 +1,5 @@
+import { readJson, readUpload } from '@/server/requestBody';
+import { enToNameMap } from '@/constants/categories';
 import { NextRequest, NextResponse } from 'next/server';
 import type { ProductSearchResponse } from '@/types/product';
 import { admin, ApiError, fail, json, signed, supabase, upload, write } from '@/server/supabase';
@@ -57,7 +59,7 @@ async function save(req: NextRequest) {
     const create = req.method === 'POST';
     const id = segment(req);
     if (create ? id !== 'upload' : !validId.test(id)) throw new ApiError(404);
-    const data = await req.formData();
+    const data = await readUpload(req);
     const info: Record<string, string> = {};
     for (const key of [
       'category',
@@ -70,11 +72,25 @@ async function save(req: NextRequest) {
       'status'
     ]) {
       const value = data.get(key);
-      if (typeof value === 'string' && value !== 'undefined') info[key] = value;
+      if (value === null || value === 'undefined') continue;
+      if (typeof value !== 'string' || value.length > (key === 'content' ? 10000 : 500))
+        throw new ApiError(400);
+      info[key] = value;
     }
     if (data.has('business_type') && data.get('business_type') !== 'rent') throw new ApiError(400);
     if (create && (!info.name?.trim() || !info.category || !info.title?.trim()))
       throw new ApiError(400);
+    if (info.category !== undefined) {
+      const categories = info.category.split(',').map((slug) => slug.trim());
+      if (
+        categories.length > 4 ||
+        new Set(categories).size !== categories.length ||
+        categories.some((slug) => !Object.hasOwn(enToNameMap, slug))
+      )
+        throw new ApiError(400);
+      info.category = categories.join(',');
+    }
+    if (info.name !== undefined && !info.name.trim()) throw new ApiError(400);
     const path = create || data.has('image') ? await upload(token, data.get('image')) : undefined;
     return json(
       await write(token, create ? 'create' : 'update', {
@@ -93,10 +109,14 @@ export async function DELETE(req: NextRequest) {
   try {
     const token = await admin(req);
     const id = segment(req);
-    const ids = id ? [id] : (await req.json()).image_ids;
+    const body = id ? { image_ids: [id] } : await readJson(req, 256 * 1024);
+    if (!body || typeof body !== 'object' || !('image_ids' in body)) throw new ApiError(400);
+    const ids = body.image_ids;
     if (
       !Array.isArray(ids) ||
       !ids.length ||
+      ids.length > 4485 ||
+      new Set(ids).size !== ids.length ||
       ids.some((v) => typeof v !== 'string' || !validId.test(v))
     )
       throw new ApiError(400);

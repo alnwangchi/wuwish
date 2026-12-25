@@ -1,7 +1,5 @@
 'use client';
 import { icon_line, main_logo, search_icon } from '@/lib/siteImages';
-import type { InputRef } from 'antd';
-import { Input } from 'antd';
 import clsx from 'clsx';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -22,8 +20,8 @@ const Header = () => {
   const isMenuOpen = menuPath === pathname;
   const closeMenu = () => setMenuPath(null);
   if (menuPath !== null && !isMenuOpen) setMenuPath(null);
-  const desktopInputRef = useRef<InputRef>(null);
-  const panelInputRef = useRef<InputRef>(null);
+  const desktopInputRef = useRef<HTMLInputElement>(null);
+  const panelInputRef = useRef<HTMLInputElement>(null);
 
   const handleSearch = (keyword: string | undefined) => {
     if (!!keyword && !!keyword.trim()) {
@@ -33,7 +31,8 @@ const Header = () => {
   };
 
   const onSearch = (e: KeyboardEvent<HTMLInputElement>) => {
-    const target = e.target as HTMLInputElement;
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.keyCode === 229) return;
+    const target = e.currentTarget;
     const keyword = target.value?.trim();
     if (keyword) {
       eventTracker('search', {
@@ -122,23 +121,22 @@ const Header = () => {
                   });
                 }}
               >
-                <Image src={icon_line} width={32} height={32} alt="line" preload />
+                <Image src={icon_line} width={32} height={32} alt="line" />
               </a>
             </div>
             <div className="flex items-center gap-4">
               <div className="flex">
                 <div className="relative">
-                  <Input
-                    className="rounded-none p-2 font-cubic! placeholder:font-cubic placeholder:text-xs"
-                    styles={{}}
+                  <input
+                    className="w-full rounded-none border border-gray-300 bg-white py-2 pr-9 pl-2 font-cubic text-sm leading-[22px] text-black placeholder:font-cubic placeholder:text-gray-400 focus:border-blue-500 focus:outline-none placeholder:text-xs"
                     placeholder="輸入文字 搜尋服裝"
-                    onPressEnter={onSearch}
+                    onKeyDown={onSearch}
                     ref={desktopInputRef}
                   />
                   <button
                     type="button"
                     aria-label="送出搜尋"
-                    onClick={() => handleSearch(desktopInputRef.current?.input?.value)}
+                    onClick={() => handleSearch(desktopInputRef.current?.value)}
                     className="absolute right-0 top-1/2 -translate-y-1/2 p-1"
                   >
                     <Image
@@ -147,7 +145,6 @@ const Header = () => {
                       width={25}
                       height={25}
                       alt=""
-                      preload
                     />
                   </button>
                 </div>
@@ -213,27 +210,19 @@ const Header = () => {
       >
         <div className="container flex flex-col items-center gap-2">
           <div className="relative w-full">
-            <Input
-              className="rounded-none p-2 font-cubic! placeholder:font-cubic"
-              styles={{}}
+            <input
+              className="w-full rounded-none border border-gray-300 bg-white py-2 pr-9 pl-2 font-cubic text-sm leading-[22px] text-black placeholder:font-cubic placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
               placeholder="輸入文字 搜尋服裝"
-              onPressEnter={onSearch}
+              onKeyDown={onSearch}
               ref={panelInputRef}
             />
             <button
               type="button"
               aria-label="送出搜尋"
-              onClick={() => handleSearch(panelInputRef.current?.input?.value)}
+              onClick={() => handleSearch(panelInputRef.current?.value)}
               className="absolute right-0 top-1/2 -translate-y-1/2 p-1"
             >
-              <Image
-                className="cursor-pointer"
-                src={search_icon}
-                width={25}
-                height={25}
-                alt=""
-                preload
-              />
+              <Image className="cursor-pointer" src={search_icon} width={25} height={25} alt="" />
             </button>
           </div>
           <nav className="flex flex-col items-center gap-2">

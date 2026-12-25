@@ -9,12 +9,17 @@ const path = require('node:path');
 function compile(file) {
   const source = fs.readFileSync(path.join(__dirname, '../src', file + '.ts'), 'utf8');
   const { outputText } = ts.transpileModule(source, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS }
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.CommonJS,
+      esModuleInterop: true
+    }
   });
   const exports = {};
   new Function('exports', 'require', outputText)(exports, (id) => {
     if (id === 'server-only') return {};
-    return id === '@/server/supabase' ? backend : require(id);
+    if (id === '@/server/supabase' || id === './supabase') return backend;
+    return id.startsWith('@/') ? compile(id.slice(2)) : require(id);
   });
   return exports;
 }
@@ -28,7 +33,12 @@ const request = (url, method = 'GET', body, headers = {}) =>
   new NextRequest('https://example.org/api/' + url, {
     method,
     body,
-    headers: { host: 'example.org', ...headers }
+    headers: {
+      host: 'example.org',
+      ...(method === 'GET' ? {} : { origin: 'https://example.org' }),
+      ...(typeof body === 'string' ? { 'content-type': 'application/json' } : {}),
+      ...headers
+    }
   });
 function api(t, handler) {
   return t.mock.method(global, 'fetch', async (url, opts) => {
@@ -140,13 +150,13 @@ test('admin edit preserves omitted fields and does not upload a new image', asyn
     if (url === '/auth/v1/user') return { app_metadata: { wuwish_admin: true } };
     assert.deepEqual(body, {
       action: 'update',
-      payload: { image_id: id, info: { name: '測試', category: 'a,b' } }
+      payload: { image_id: id, info: { name: '測試', category: 'disney,halloween' } }
     });
     return { image_id: id };
   });
   const form = new FormData();
   form.set('name', '測試');
-  form.set('category', 'a,b');
+  form.set('category', 'disney,halloween');
   assert.equal(
     (await products.PUT(request('images/' + id, 'PUT', form, { cookie: 'wuwish_session=mock' })))
       .status,
@@ -217,4 +227,105 @@ test('banner reorder publishes all seven slots as one request', async (t) => {
     banners.PUT(request('banners', 'PUT', JSON.stringify(rows), { cookie: 'wuwish_session=mock' }));
   assert.equal((await save(slots.slice(1))).status, 400);
   assert.equal((await save(slots)).status, 200);
+});
+
+test('write requests must originate from this scheme and host', async (t) => {
+  const calls = api(t, () => assert.fail('No requests should leave the route'));
+  for (const origin of [
+    'http://example.org',
+    'null',
+    'bad origin',
+    'https://example.org:1234',
+    ''
+  ]) {
+    const req = request('session', 'POST', '{}', { origin });
+    if (!origin) req.headers.delete('origin');
+    assert.equal((await session.POST(req)).status, 403);
+  }
+  const cross = request('session', 'POST', '{}', { 'sec-fetch-site': 'cross-site' });
+  assert.equal((await session.POST(cross)).status, 403);
+  assert.equal(calls.mock.callCount(), 0);
+});
+
+test('login bounds request bodies even without Content-Length and rejects non-JSON', async (t) => {
+  const calls = api(t, () => assert.fail('Unexpected auth request'));
+  for (const [body, headers, status] of [
+    ['{', {}, 400],
+    ['null', {}, 400],
+    ['{}', { 'content-type': 'text/plain' }, 415],
+    ['{}', { 'content-length': '1000000' }, 413],
+    [JSON.stringify({ account: 'a', password: 'x'.repeat(18000) }), {}, 413]
+  ]) {
+    assert.equal((await session.POST(request('session', 'POST', body, headers))).status, status);
+  }
+  assert.equal(calls.mock.callCount(), 0);
+});
+
+test('a successful login keeps the session token out of the response body', async (t) => {
+  api(t, (path, body) => {
+    assert.equal(path, '/auth/v1/token');
+    assert.equal(body.email, 'admin@example.org');
+    return {
+      access_token: 'mock-token',
+      expires_in: 3600,
+      user: { app_metadata: { wuwish_admin: true } }
+    };
+  });
+  const res = await session.POST(
+    request(
+      'session',
+      'POST',
+      JSON.stringify({ account: ' admin@example.org ', password: 'fixture' })
+    )
+  );
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { authenticated: true });
+  assert.match(res.headers.get('cache-control'), /no-store/);
+  assert.match(res.headers.get('set-cookie'), /HttpOnly/i);
+  assert.match(res.headers.get('set-cookie'), /SameSite=lax/i);
+});
+
+test('invalid categories, repeated fields and invalid images never reach Storage or catalog_write', async (t) => {
+  const calls = api(t, () => ({ app_metadata: { wuwish_admin: true } }));
+  const post = async (category, file, duplicate = false) => {
+    const body = new FormData();
+    body.set('category', category);
+    body.set('title', '測試');
+    body.set('name', '測試');
+    if (duplicate) body.append('name', '重複');
+    if (file) body.set('image', file);
+    return (
+      await products.POST(request('images/upload', 'POST', body, { cookie: 'wuwish_session=mock' }))
+    ).status;
+  };
+  const invalid = new File([Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10])], 'bad.png', {
+    type: 'image/png'
+  });
+  for (const category of [
+    '卡通/動漫',
+    'disney,disney',
+    'disney,,marvel',
+    'disney,halloween,special,marvel,christmas',
+    'constructor'
+  ]) {
+    assert.equal(await post(category, invalid), 400);
+  }
+  assert.equal(await post('disney', invalid, true), 400);
+  assert.equal(await post('disney', invalid), 415);
+  assert.equal(await post('disney', new File([new Uint8Array(4194305)], 'big.png')), 413);
+  assert.equal(await post('disney', new File([new Uint8Array(4500000)], 'huge.png')), 413);
+  for (const call of calls.mock.calls) assert.match(call.arguments[0], /\/auth\/v1\/user$/);
+});
+
+test('duplicate product IDs and invalid banner slots do not publish', async (t) => {
+  const calls = api(t, () => ({ app_metadata: { wuwish_admin: true } }));
+  const headers = { cookie: 'wuwish_session=mock' };
+  const del = request('images', 'DELETE', JSON.stringify({ image_ids: [id, id] }), headers);
+  assert.equal((await products.DELETE(del)).status, 400);
+  const rows = Array.from({ length: 7 }, (_, i) => ({ key: 'banner-' + i }));
+  for (const invalid of [rows[1], null, { key: 'banner-0', path: 'other.jpg' }]) {
+    const body = JSON.stringify([invalid, ...rows.slice(1)]);
+    assert.equal((await banners.PUT(request('banners', 'PUT', body, headers))).status, 400);
+  }
+  assert.equal(calls.mock.callCount(), 4);
 });

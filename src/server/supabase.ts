@@ -47,7 +47,12 @@ export async function supabase<T>(
 
 export function sameOrigin(req: NextRequest) {
   const source = req.headers.get('origin');
-  if (source && new URL(source).host !== req.headers.get('host')) throw new ApiError(403);
+  const site = req.headers.get('sec-fetch-site');
+  const host = req.headers.get('host');
+  const protocol = process.env.VERCEL === '1' ? 'https:' : req.nextUrl.protocol;
+  if (site === 'cross-site') throw new ApiError(403);
+  if (req.method === 'GET' && !source) return;
+  if (!host || source !== protocol + '//' + host) throw new ApiError(403);
 }
 
 export async function admin(req: NextRequest) {
@@ -90,13 +95,24 @@ export async function upload(token: string, file: FormDataEntryValue | null) {
   const ext = hex.startsWith('ffd8ff')
     ? 'jpg'
     : hex.startsWith('89504e470d0a1a0a')
-    ? 'png'
-    : /^47494638(37|39)61/.test(hex)
-    ? 'gif'
-    : /^52494646.{8}57454250/.test(hex)
-    ? 'webp'
-    : null;
+      ? 'png'
+      : /^47494638(37|39)61/.test(hex)
+        ? 'gif'
+        : /^52494646.{8}57454250/.test(hex)
+          ? 'webp'
+          : null;
   if (!ext) throw new ApiError(415);
+  // Decode a bounded raster before creating any Storage object. Preserve the original bytes.
+  const { default: sharp } = await import('sharp');
+  try {
+    const image = sharp(bytes, { limitInputPixels: 40_000_000 });
+    const meta = await image.metadata();
+    if (meta.format !== (ext === 'jpg' ? 'jpeg' : ext)) throw new ApiError(415);
+    if (meta.width * meta.height * (meta.pages ?? 1) > 80_000_000) throw new ApiError(413);
+    await image.resize(1, 1).raw().toBuffer();
+  } catch (error) {
+    throw error instanceof ApiError ? error : new ApiError(415);
+  }
   const sha = createHash('sha256').update(bytes).digest('hex');
   const path = 'edits/' + randomUUID() + '/' + sha + '.' + ext;
   await supabase(

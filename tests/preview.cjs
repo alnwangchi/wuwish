@@ -29,13 +29,25 @@ async function image(url) {
 async function check() {
   const home = await get('/');
   assert.match(home.headers.get('x-robots-tag') || '', /noindex/);
-  assert.ok((await home.text()).includes(storage + 'public/wuwish-site/'));
+  assert.equal(home.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(home.headers.get('x-frame-options'), 'SAMEORIGIN');
+  assert.match(home.headers.get('content-security-policy') || '', /frame-ancestors 'self'/);
+  assert.equal(home.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+  const html = await home.text();
+  assert.ok(html.includes(storage + 'public/wuwish-site/'));
+  const preloads = html.match(/<link[^>]*as="image"[^>]*>/g) ?? [];
+  assert.equal(preloads.length, 1);
+  assert.match(preloads[0], /main_logo\.png/);
+  console.log('Headers OK: security policy, preview isolation and logo preload');
   const search = async (q) => (await get('/api/images/search?' + q)).json();
   const list = await search('page_size=25');
   assert.equal(list.total_count, 4485);
   assert.equal(list.results.length, 25);
   assert.equal((await search('page_number=180')).results.length, 10);
   assert.equal((await search('business_type=sell')).total_count, 0);
+  const cartoon = await search('category=cartoonsanimations&page_size=1');
+  assert.equal(cartoon.total_count, 1023);
+  assert.equal((await search('category=' + encodeURIComponent('卡通/動漫'))).total_count, 0);
   const disney = await search('category=disney&page_size=1');
   const first = disney.results[0];
   const detail = await (await get('/api/images/' + first.image_id + '?details=true')).json();

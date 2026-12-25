@@ -12,7 +12,7 @@ import {
   carousel_left,
   c1
 } from '@/lib/siteImages';
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import Image, { type StaticImageData } from 'next/image';
 import type SlickSlider from 'react-slick';
 import type { Settings } from 'react-slick';
@@ -68,6 +68,7 @@ const createSettings = (slideCount: number): Settings => ({
 });
 
 export default function Carousel() {
+  const [current, setCurrent] = useState(0);
   const carouselRef = useRef<SlickSlider | null>(null);
   const { data: banners, isPending } = useQuery(bannerOptions);
   const images = useMemo<BannerImage[]>(
@@ -78,7 +79,6 @@ export default function Carousel() {
     [banners]
   );
   const settings = useMemo(() => createSettings(images.length), [images.length]);
-  const sliderKey = useMemo(() => images.map(getImageKey).join('|'), [images]);
   const handleSliderInstance = useCallback((instance: SlickSlider | null) => {
     carouselRef.current = instance;
   }, []);
@@ -100,22 +100,34 @@ export default function Carousel() {
           src={carousel_left}
           alt="向左滑動"
           className="cursor-pointer opacity-60 contrast-50 hover:opacity-100 hover:contrast-100"
-          preload
         />
       </div>
-      <Slider key={sliderKey} {...settings} onInstance={handleSliderInstance}>
-        {images.map((image, index: number) => (
-          <div key={getImageKey(image)} className="relative aspect-[1348/605] w-full">
-            <Image
-              unoptimized={typeof image.src === 'string'}
-              src={image.src}
-              alt={image.alt || '活動檔期公告輪播'}
-              fill
-              className="object-cover"
-              preload={index === 0}
-            />
-          </div>
-        ))}
+      <Slider
+        key={images.length}
+        {...settings}
+        beforeChange={(_, next) => setCurrent(next)}
+        onInstance={handleSliderInstance}
+      >
+        {images.map((image, index) => {
+          // Keep the current slide and both swipe targets ready without fetching all seven.
+          const distance = Math.abs(index - (current % images.length));
+          const nearby = distance <= 1 || distance === images.length - 1;
+          return (
+            <div key={getImageKey(image)} className="relative aspect-[1348/605] w-full">
+              {nearby && (
+                <Image
+                  unoptimized={typeof image.src === 'string'}
+                  src={image.src}
+                  alt={image.alt || '活動檔期公告輪播'}
+                  fill
+                  className="object-cover"
+                  loading="eager"
+                  fetchPriority={distance === 0 ? 'high' : 'low'}
+                />
+              )}
+            </div>
+          );
+        })}
       </Slider>
       <div
         className="absolute right-1 top-2/4 z-10 hidden -translate-y-1/2 sm:block"
@@ -127,7 +139,6 @@ export default function Carousel() {
           src={carousel_right}
           alt="向右滑動"
           className="cursor-pointer opacity-60 contrast-50 hover:opacity-100 hover:contrast-100"
-          preload
         />
       </div>
     </div>

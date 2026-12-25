@@ -95,7 +95,9 @@ async function checkDashboard(browser, origin) {
   await page.locator('tr[data-row-key="banner-7"]').waitFor();
   assert.equal(await page.locator('tr[data-row-key]').count(), 7);
   assert.deepEqual(writes, []);
-  console.log('CMS OK: cancel and reopen, file previews, form validation and 7 banner rows with isolated fixtures');
+  console.log(
+    'CMS OK: cancel and reopen, file previews, form validation and 7 banner rows with isolated fixtures'
+  );
   await page.close();
 }
 
@@ -115,7 +117,19 @@ async function browserCheck(origin) {
       await page.goto(origin + '/');
       await loaded(page, 'img[src*="/object/public/wuwish-site/main_logo.png"]:visible');
       await loaded(page, '.slick-active img[src*="/object/sign/"]');
-      if (width === 1440) await checkLayout(page);
+      if (width === 1440) {
+        await checkLayout(page);
+        const mounted = await page
+          .locator('.slick-track img[src*="/object/sign/"]')
+          .evaluateAll((images) => new Set(images.map((image) => image.src)).size);
+        assert.ok(
+          mounted > 0 && mounted <= 3,
+          'Only the active banner and its neighbors are needed'
+        );
+        await page.locator('.slick-dots li').nth(3).click();
+        await loaded(page, '.slick-current[data-index="3"] img[src*="/object/sign/"]');
+        console.log('Carousel OK: bounded images and direct jump to slide 4');
+      }
       await page.goto(origin + '/product-rent/disney');
       const item = await loaded(page, card);
       const href = await item.locator('..').getAttribute('href');

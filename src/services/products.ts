@@ -1,26 +1,46 @@
-import axios from 'axios';
 import { prepareImage } from '@/lib/prepareImage';
 import type { ProductInfo, ProductSearchResponse, QueryParams } from '@/types/product';
 
-const api = axios.create({ baseURL: '/api', timeout: 30000 });
+async function images(path: string, options: RequestInit = {}) {
+  const timeout = AbortSignal.timeout(30_000);
+  const signal = options.signal;
+  const requestSignal =
+    signal && typeof AbortSignal.any === 'function'
+      ? AbortSignal.any([signal, timeout])
+      : (signal ?? timeout);
+  const response = await fetch('/api/images' + path, {
+    ...options,
+    signal: requestSignal
+  });
+  if (!response.ok) throw new Error('商品請求失敗');
+  return response;
+}
 
 export async function searchProducts(
   params: QueryParams,
   signal?: AbortSignal
 ): Promise<ProductSearchResponse> {
-  return (await api.get<ProductSearchResponse>('/images/search', { params, signal })).data;
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(params)) {
+    if (value !== undefined) query.set(name, String(value));
+  }
+  return (await images('/search?' + query, { signal })).json();
 }
 
 export async function getProduct(id: string, signal?: AbortSignal): Promise<ProductInfo> {
-  return (await api.get<ProductInfo>(`/images/${id}?details=true`, { signal })).data;
+  return (await images('/' + encodeURIComponent(id) + '?details=true', { signal })).json();
 }
 
 export async function deleteProduct(id: string) {
-  await api.delete(`/images/${id}`);
+  await images('/' + encodeURIComponent(id), { method: 'DELETE' });
 }
 
 export async function deleteProducts(ids: string[]) {
-  await api.delete('/images', { data: { image_ids: ids } });
+  await images('', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image_ids: ids })
+  });
 }
 
 async function prepareUpload(data: FormData) {
@@ -30,9 +50,9 @@ async function prepareUpload(data: FormData) {
 }
 
 export async function createProduct(data: FormData) {
-  await api.post('/images/upload', await prepareUpload(data));
+  await images('/upload', { method: 'POST', body: await prepareUpload(data) });
 }
 
 export async function updateProduct(id: string, data: FormData) {
-  await api.put(`/images/${id}`, await prepareUpload(data));
+  await images('/' + encodeURIComponent(id), { method: 'PUT', body: await prepareUpload(data) });
 }

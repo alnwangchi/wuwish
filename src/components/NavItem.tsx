@@ -14,7 +14,6 @@ const NavItem: FC<NavItemProps> = ({ href, text, onNavigate }) => {
   return (
     <Link href={href} className="group relative w-fit" onClick={onNavigate}>
       <Image
-        preload
         src={yellow}
         width={84} // 原本 129 * 0.65
         height={39} // 原本 60 * 0.65
@@ -22,7 +21,6 @@ const NavItem: FC<NavItemProps> = ({ href, text, onNavigate }) => {
         className="ab-center opacity-0 transition group-hover:opacity-100"
       />
       <Image
-        preload
         src={navItem_bg}
         width={98} // 原本 150 * 0.65
         height={39} // 原本 60 * 0.65
@@ -30,7 +28,6 @@ const NavItem: FC<NavItemProps> = ({ href, text, onNavigate }) => {
       />
       <div className="ab-center flex w-full justify-center text-sm font-bold">
         <Image
-          preload
           src={ball_icon}
           width={20} // 原本 30 * 0.65
           height={20} // 原本 30 * 0.65
