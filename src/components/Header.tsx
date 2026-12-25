@@ -6,7 +6,7 @@ import clsx from 'clsx';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { KeyboardEvent, RefObject, useRef, useState } from 'react';
+import { KeyboardEvent, useRef, useState } from 'react';
 import { FaInstagram, FaSquareFacebook, FaXmark } from 'react-icons/fa6';
 import { FaSearch } from 'react-icons/fa';
 import { SiLine } from 'react-icons/si';
@@ -21,7 +21,7 @@ const Header = () => {
   const [menuPath, setMenuPath] = useState<string | null>(null);
   const isMenuOpen = menuPath === pathname;
   const closeMenu = () => setMenuPath(null);
-  if (menuPath !== null && !isMenuOpen) closeMenu();
+  if (menuPath !== null && !isMenuOpen) setMenuPath(null);
   const desktopInputRef = useRef<InputRef>(null);
   const panelInputRef = useRef<InputRef>(null);
 
@@ -43,10 +43,6 @@ const Header = () => {
       });
     }
     handleSearch(keyword);
-  };
-
-  const onIconClick = (ref: RefObject<InputRef | null>) => () => {
-    handleSearch(ref.current?.input?.value);
   };
 
   if (isAdmin) {
@@ -140,7 +136,7 @@ const Header = () => {
                     ref={desktopInputRef}
                   />
                   <span
-                    onClick={onIconClick(desktopInputRef)}
+                    onClick={() => handleSearch(desktopInputRef.current?.input?.value)}
                     className="absolute right-0 top-1/2 -translate-y-1/2 p-1"
                   >
                     <Image
@@ -224,7 +220,7 @@ const Header = () => {
               ref={panelInputRef}
             />
             <span
-              onClick={onIconClick(panelInputRef)}
+              onClick={() => handleSearch(panelInputRef.current?.input?.value)}
               className="absolute right-0 top-1/2 -translate-y-1/2 p-1"
             >
               <Image
@@ -238,9 +234,9 @@ const Header = () => {
             </span>
           </div>
           <nav className="flex flex-col items-center gap-2">
-            <NavItem text="租借流程" href="/rent-process" setIsMenuOpen={closeMenu} />
-            <NavItem text="常見問題" href="/faq" setIsMenuOpen={closeMenu} />
-            <NavItem text="關於我們" href="/about" setIsMenuOpen={closeMenu} />
+            <NavItem text="租借流程" href="/rent-process" onNavigate={closeMenu} />
+            <NavItem text="常見問題" href="/faq" onNavigate={closeMenu} />
+            <NavItem text="關於我們" href="/about" onNavigate={closeMenu} />
           </nav>
         </div>
       </section>

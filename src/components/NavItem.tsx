@@ -1,18 +1,18 @@
 import { navItem_bg, ball_icon, yellow } from '@/lib/siteImages';
-import React, { Dispatch, FC, SetStateAction } from 'react';
+import type { FC } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 
 interface NavItemProps {
   href: string;
   text: string;
-  setIsMenuOpen?: Dispatch<SetStateAction<boolean>>;
+  onNavigate?: () => void;
   alt?: string;
 }
 
-const NavItem: FC<NavItemProps> = ({ href, text, alt, setIsMenuOpen }) => {
+const NavItem: FC<NavItemProps> = ({ href, text, onNavigate }) => {
   return (
-    <Link href={href} className="group relative w-fit" onClick={() => setIsMenuOpen?.(false)}>
+    <Link href={href} className="group relative w-fit" onClick={onNavigate}>
       <Image
         preload
         src={yellow}
