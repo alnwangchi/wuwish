@@ -1,33 +1,24 @@
 'use client';
+import QueryError from '@/features/catalog/QueryError';
 import Link from 'next/link';
 import Breadcrumb from '@/components/Breadcrumb';
-import ClothEmpty from '@/components/ClothEmpty';
-import ClothesCard from '@/components/ClothesCard';
-import LoadingSpinner from '@/components/LoadingSpinner';
-import Pagination from '@/components/Pagination';
-import ClothesContainer from '@/components/template/ClothesContainer';
-import { enToNameMap } from '@/constance';
-import { useGetClothes } from '@/hooks/useGetClothes';
-import { BusinessType } from '@/interface';
-import { generateImgAlt } from '@/util';
-import { type PaginationProps } from 'antd';
-import _ from 'lodash';
+import Pagination from '@/features/catalog/Pagination';
+import ProductGrid from '@/features/catalog/ProductGrid';
+import { useCatalogPage } from '@/features/catalog/useCatalogPage';
+import type { PaginationProps } from 'antd';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import slugify from 'slugify';
 import { BreadcrumbJsonLd } from '@/seo/json-ld';
+import { enToNameMap } from '@/constants/categories';
+import ClothEmpty from '@/features/catalog/ClothEmpty';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 const RentalCategoryPage = () => {
   const router = useRouter();
   const pathname = usePathname();
-  const category = pathname.split('/').at(-1);
+  const category = pathname.split('/').at(-1) ?? '';
   const searchParams = useSearchParams();
-  const currentPage = searchParams.get('page') || 1;
-
-  const { cloth, totalCount } = useGetClothes({
-    business_type: BusinessType.Rent,
-    category,
-    currentPage: Number(currentPage)
-  });
+  const currentPage = Number(searchParams.get('page') || 1);
+  const { data: result, isError, refetch, isLoading } = useCatalogPage('category', category, currentPage);
 
   const breadcrumbItems = [
     {
@@ -63,11 +54,13 @@ const RentalCategoryPage = () => {
     router.push(`${pathname}?page=${page}`);
   };
 
-  if (!cloth) {
+  if (isError && !result) return <QueryError retry={refetch} />;
+
+  if (isLoading || !result) {
     return <LoadingSpinner />;
   }
 
-  if (_.isEmpty(cloth)) {
+  if (!result.results.length) {
     return <ClothEmpty />;
   }
 
@@ -77,19 +70,9 @@ const RentalCategoryPage = () => {
       <div className="container">
         <Breadcrumb items={breadcrumbItems} />
       </div>
-      <ClothesContainer>
-        {cloth?.map((p: any) => (
-          <ClothesCard
-            href={`/product-rent/${category}/${p.image_id}`}
-            src={p.image_path}
-            key={p.image_id}
-            alt={generateImgAlt('服裝租借 ', p.info.category, p.info.title, p.info.name)}
-          />
-        ))}
-        <div className="col-span-full">
-          <Pagination current={Number(currentPage)} onChange={onChange} total={totalCount} />
-        </div>
-      </ClothesContainer>
+      <ProductGrid products={result.results} category={category}>
+        <Pagination current={currentPage} onChange={onChange} total={result.total_count} />
+      </ProductGrid>
     </>
   );
 };

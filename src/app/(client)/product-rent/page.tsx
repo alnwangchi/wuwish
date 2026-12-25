@@ -1,10 +1,7 @@
 'use client';
 import Link from 'next/link';
-import CategoryItem from '@/components/CategoryItem';
-import { categoryList } from '@/constance';
+import CategoryGrid from '@/features/catalog/CategoryGrid';
 import React from 'react';
-import slugify from 'slugify';
-import CategoryContainer from '@/components/template/CategoryContainer';
 import Breadcrumb from '@/components/Breadcrumb';
 import { BreadcrumbJsonLd } from '@/seo/json-ld';
 // import { Metadata } from 'next';
@@ -35,16 +32,7 @@ const page = () => {
       <div className="container">
         <Breadcrumb items={breadcrumbItems} />
       </div>
-      <CategoryContainer>
-        {categoryList.map((c) => (
-          <CategoryItem
-            text={c.name}
-            key={c.name}
-            href={`/product-rent/${slugify(c.en, { lower: true })}`}
-            alt={c.name + '按鈕'}
-          />
-        ))}
-      </CategoryContainer>
+      <CategoryGrid />
     </>
   );
 };

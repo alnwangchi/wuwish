@@ -1,17 +1,13 @@
 'use client';
+import QueryError from '@/features/catalog/QueryError';
+import LoadingSpinner from '@/components/LoadingSpinner';
 import Link from 'next/link';
-import ClothesCard from '@/components/ClothesCard';
-import Pagination from '@/components/Pagination';
-import ClothesContainer from '@/components/template/ClothesContainer';
-import { ProductInfo } from '@/interface';
-import { keywordSearch } from '@/server';
-import _ from 'lodash';
+import Breadcrumb from '@/components/Breadcrumb';
+import Pagination from '@/features/catalog/Pagination';
+import ProductGrid from '@/features/catalog/ProductGrid';
+import { useCatalogPage } from '@/features/catalog/useCatalogPage';
 import type { PaginationProps } from 'antd';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import slugify from 'slugify';
-import { generateImgAlt } from '@/util';
-import Breadcrumb from '@/components/Breadcrumb';
 import { BreadcrumbJsonLd } from '@/seo/json-ld';
 
 const SearchPage = () => {
@@ -19,18 +15,8 @@ const SearchPage = () => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const keyword = searchParams.get('keyword') || '';
-  const [cloth, setCloth] = useState<ProductInfo[] | undefined>([]);
-  const [totalCount, setTotalCount] = useState<number | undefined>(25);
-  const currentPage = searchParams.get('page') || 1;
-
-  useEffect(() => {
-    if (!keyword) return;
-    (async () => {
-      const res = await keywordSearch({ keyword, currentPage: Number(currentPage) });
-      setCloth(res?.results);
-      setTotalCount(res?.total_count);
-    })();
-  }, [keyword, currentPage]);
+  const currentPage = Number(searchParams.get('page') || 1);
+  const { data: result, isError, refetch, isLoading } = useCatalogPage('keyword', keyword, currentPage);
 
   const onChange: PaginationProps['onChange'] = (page) => {
     router.push(`${pathname}?keyword=${encodeURIComponent(keyword)}&page=${page}`);
@@ -55,7 +41,10 @@ const SearchPage = () => {
     { name: '搜尋結果', url: `https://www.wuwish.com.tw/search?keyword=${keyword}` }
   ];
 
-  if (_.isEmpty(cloth)) {
+  if (isError && !result) return <QueryError retry={refetch} />;
+  if (isLoading) return <LoadingSpinner />;
+
+  if (!result?.results.length) {
     return (
       <>
         <BreadcrumbJsonLd items={breadcrumbSeoItems} />
@@ -73,27 +62,9 @@ const SearchPage = () => {
       <div className="container">
         <Breadcrumb items={breadcrumbItems} />
       </div>
-      <ClothesContainer className="pt-4">
-        {cloth?.map((p: any) => {
-          const isMultipleCategory = p.info.category.includes(',');
-          const displayCategory = isMultipleCategory
-            ? p.info.category.split(',')[0]
-            : p.info.category;
-          return (
-            <ClothesCard
-              href={`/product-rent/${slugify(displayCategory, {
-                lower: true
-              })}/${p.image_id}`}
-              src={p.image_path}
-              key={p.image_id}
-              alt={generateImgAlt('服裝', displayCategory, p.info.title, p.info.name)}
-            />
-          );
-        })}
-        <div className="col-span-full">
-          <Pagination current={Number(currentPage)} onChange={onChange} total={totalCount} />
-        </div>
-      </ClothesContainer>
+      <ProductGrid products={result.results} className="pt-4">
+        <Pagination current={currentPage} onChange={onChange} total={result.total_count} />
+      </ProductGrid>
     </>
   );
 };

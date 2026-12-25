@@ -22,6 +22,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm run typecheck
+      - run: node --test tests/architecture.test.cjs tests/products.test.cjs
       - run: npm run test:storefront
       - run: npm run build
       - name: Test production build against Supabase

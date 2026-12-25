@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import StorefrontProvider from '@/components/StorefrontProvider';
 import Footer from '@/components/Footer';
 import Header from '@/components/Header';
 import { AntdRegistry } from '@ant-design/nextjs-registry';
@@ -62,7 +63,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Header />
           {/* minus Header and Footer */}
           <div className="min-h-[calc(100vh-340px)]">
-            <Suspense fallback={null}>{children}</Suspense>
+            <StorefrontProvider>
+              <Suspense fallback={null}>{children}</Suspense>
+            </StorefrontProvider>
           </div>
           <Footer />
         </AntdRegistry>

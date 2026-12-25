@@ -1,4 +1,3 @@
-import { enToNameMap } from '@/constance';
 import { categoryMeta } from '@/seo/metaData';
 import { Metadata } from 'next';
 

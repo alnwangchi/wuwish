@@ -17,7 +17,7 @@ nvm install
 npm ci
 npm run lint
 npm run typecheck
-npm run test:storefront
+node --test tests/*.test.cjs
 npm run build
 npm run test:preview
 ```

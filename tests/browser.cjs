@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const path = require('node:path');
 const { chromium } = require('playwright-core');
 const bucket = 'https://fxxayzfxciqugemtwepo.supabase.co/storage/v1/object/';
 const card = 'a[href*="/product-rent/"] img[src*="/object/sign/"]';
@@ -74,14 +75,27 @@ async function checkDashboard(browser, origin) {
   assert.equal(await name.inputValue(), product.info.name);
   await name.fill('測試修改');
   await dialog.getByText('表單狀態：已變更', { exact: false }).waitFor();
+  const file = path.join(__dirname, '../src/assets/img/ball_icon.png');
+  await dialog.locator('input[type=file]').setInputFiles(file);
+  const preview = dialog.locator('img[src^="blob:"]');
+  await preview.waitFor();
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: /編\s*輯/ }).click();
+  await dialog.waitFor();
+  assert.equal(await name.inputValue(), product.info.name);
+  assert.equal(await preview.count(), 0);
+  await dialog.getByText('表單狀態：未變更', { exact: false }).waitFor();
   await page.goto(origin + '/dashboard/upload');
   await page.locator('form button[type=submit]').click();
   await page.getByText('名稱是必填欄位').waitFor();
+  await page.locator('form input[type=file]').setInputFiles(file);
+  await page.locator('img[src^="blob:"]').waitFor();
   await page.goto(origin + '/dashboard/banner');
   await page.locator('tr[data-row-key="banner-7"]').waitFor();
   assert.equal(await page.locator('tr[data-row-key]').count(), 7);
   assert.deepEqual(writes, []);
-  console.log('CMS OK: edit dialog, form validation and 7 banner rows with isolated fixtures');
+  console.log('CMS OK: cancel and reopen, file previews, form validation and 7 banner rows with isolated fixtures');
   await page.close();
 }
 

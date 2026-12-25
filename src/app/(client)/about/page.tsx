@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ABOUT } from '@/constance/about';
+import { ABOUT } from '@/constants/about';
 import { AboutJsonLd } from '@/seo/json-ld';
 import Breadcrumb from '@/components/Breadcrumb';
 import { BreadcrumbJsonLd } from '@/seo/json-ld';

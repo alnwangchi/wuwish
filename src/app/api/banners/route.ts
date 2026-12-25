@@ -1,12 +1,12 @@
+import type { BannerRecord } from '@/types/banner';
 import { NextRequest } from 'next/server';
 import { admin, ApiError, fail, json, signed, supabase, upload, write } from '@/server/supabase';
 
 export const dynamic = 'force-dynamic';
 
-type Banner = { key: string; order: number; image_path: string; imageAlt: string | null };
 export async function GET() {
   try {
-    const rows = await supabase<Banner[]>('/rest/v1/rpc/catalog_banners', {});
+    const rows = await supabase<BannerRecord[]>('/rest/v1/rpc/catalog_banners', {});
     return json(
       (await signed(rows)).map(({ image_path, ...row }) => ({ ...row, image: image_path }))
     );

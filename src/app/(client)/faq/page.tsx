@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ball_icon } from '@/lib/siteImages';
-import { FAQ } from '@/constance/faq';
+import { FAQ } from '@/constants/faq';
 import { FAQJsonLd } from '@/seo/json-ld';
 import { Divider } from 'antd';
 import Image from 'next/image';

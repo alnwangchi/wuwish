@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import type { ProductSearchResponse } from '@/interface';
+import type { ProductSearchResponse } from '@/types/product';
 import { admin, ApiError, fail, json, signed, supabase, upload, write } from '@/server/supabase';
 
 export const dynamic = 'force-dynamic';

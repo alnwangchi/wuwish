@@ -1,21 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
-
-export async function authenticationService(account: string, password: string) {
-  const response = await fetch('/api/session', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ account, password })
-  });
-  return response.ok;
-}
+import { checkSession } from '@/services/session';
 
 export default function useAuthenticate() {
   const [allowed, setAllowed] = useState<boolean>();
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/session', { cache: 'no-store', signal: controller.signal })
-      .then((response) => setAllowed(response.ok))
+    checkSession(controller.signal)
+      .then(setAllowed)
       .catch(() => {
         if (!controller.signal.aborted) setAllowed(false);
       });

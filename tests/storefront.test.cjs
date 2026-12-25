@@ -12,9 +12,10 @@ function compile(file) {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS }
   });
   const exports = {};
-  new Function('exports', 'require', outputText)(exports, (id) =>
-    id === '@/server/supabase' ? backend : require(id)
-  );
+  new Function('exports', 'require', outputText)(exports, (id) => {
+    if (id === 'server-only') return {};
+    return id === '@/server/supabase' ? backend : require(id);
+  });
   return exports;
 }
 const backend = compile('server/supabase');

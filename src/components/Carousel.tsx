@@ -12,10 +12,12 @@ import {
   carousel_left,
   c1
 } from '@/lib/siteImages';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import Image, { type StaticImageData } from 'next/image';
+import type SlickSlider from 'react-slick';
 import type { Settings } from 'react-slick';
-import { getBanners } from '@/lib/utils/uploadImage';
+import { useQuery } from '@tanstack/react-query';
+import { bannerOptions } from '@/queries/storefront';
 
 // Import css files
 import 'slick-carousel/slick/slick.css';
@@ -66,41 +68,23 @@ const createSettings = (slideCount: number): Settings => ({
 });
 
 export default function Carousel() {
-  const carouselRef = useRef<any>(null);
-  const [images, setImages] = useState<BannerImage[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const carouselRef = useRef<SlickSlider | null>(null);
+  const { data: banners, isPending } = useQuery(bannerOptions);
+  const images = useMemo<BannerImage[]>(
+    () =>
+      banners?.length
+        ? banners.map(({ order, image, imageAlt }) => ({ order, src: image, alt: imageAlt || '' }))
+        : fallbackImages,
+    [banners]
+  );
   const settings = useMemo(() => createSettings(images.length), [images.length]);
   const sliderKey = useMemo(() => images.map(getImageKey).join('|'), [images]);
-  const handleSliderInstance = useCallback((instance: any) => {
+  const handleSliderInstance = useCallback((instance: SlickSlider | null) => {
     carouselRef.current = instance;
   }, []);
 
-  useEffect(() => {
-    const fetchBanners = async () => {
-      try {
-        const banners = await getBanners();
-        setImages(
-          banners.length
-            ? banners.map(({ order, image, imageAlt }) => ({
-                order,
-                src: image,
-                alt: imageAlt || ''
-              }))
-            : fallbackImages
-        );
-      } catch (error) {
-        console.error('[Carousel] fetch banners failed', error);
-        setImages(fallbackImages);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchBanners();
-  }, []);
-
   // 後台圖片載入完成前只保留版位，避免先閃一張預設圖
-  if (isLoading || images.length === 0) {
+  if (isPending) {
     return <div className="aspect-[1348/605] w-full animate-pulse bg-black/30" aria-hidden />;
   }
 

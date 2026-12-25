@@ -1,32 +1,25 @@
 'use client';
+import QueryError from '@/features/catalog/QueryError';
 import Link from 'next/link';
 import { detail_bg, relative_bg } from '@/lib/siteImages';
 import React from 'react';
 import Image from 'next/image';
-import ClothesCard from '@/components/ClothesCard';
-import DetailCard from '@/components/DetailCard';
-import ClothesContainer from '@/components/template/ClothesContainer';
+import DetailCard from '@/features/catalog/DetailCard';
+import ProductGrid from '@/features/catalog/ProductGrid';
 import { useParams } from 'next/navigation';
-import { useGetClotheDetail } from '@/hooks/useGetClotheDetail';
-import { BusinessType } from '@/interface';
-import { useGetRandomClothes } from '@/hooks/useGetRandomClothes';
-import { Spin } from 'antd';
-import { generateImgAlt } from '@/util';
+import { useProductDetail, useRelatedProducts } from '@/features/catalog/useProductDetail';
 import Breadcrumb from '@/components/Breadcrumb';
-import { enToNameMap } from '@/constance';
+import { enToNameMap } from '@/constants/categories';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { BreadcrumbJsonLd } from '@/seo/json-ld';
 
 const RentalDetailPage = () => {
-  const params = useParams();
-  const { category, clothId } = params;
+  const { category, clothId } = useParams() as { category: string; clothId: string };
+  const { data: product, isError, refetch } = useProductDetail(clothId);
+  const clothDetail = product?.info;
+  const related = useRelatedProducts(category, clothDetail?.title);
 
-  const { clothDetail, src } = useGetClotheDetail(clothId as string);
-  const { cloth } = useGetRandomClothes({
-    category: category as string,
-    business_type: BusinessType.Rent,
-    title: clothDetail?.title
-  });
+  if (isError && !product) return <QueryError retry={refetch} />;
 
   const breadcrumbItems = [
     {
@@ -77,7 +70,7 @@ const RentalDetailPage = () => {
           <Breadcrumb items={breadcrumbItems} />
         </div>
         <div className="container flex flex-col gap-4 pb-10 sm:flex-row">
-          {clothDetail ? <DetailCard src={src} data={clothDetail} /> : <LoadingSpinner />}
+          {product ? <DetailCard src={product.image_path} data={product.info} /> : <LoadingSpinner />}
         </div>
         <div className="relative">
           <Image src={detail_bg} alt="detail_bg" />
@@ -88,16 +81,11 @@ const RentalDetailPage = () => {
             </p>
           </div>
         </div>
-        <ClothesContainer>
-          {cloth?.map((p) => (
-            <ClothesCard
-              href={`/product-rent/${category}/${p.image_id}`}
-              key={p.image_id}
-              src={p.image_path}
-              alt={generateImgAlt('服裝租借 ', p.info.category, p.info.title, p.info.name)}
-            />
-          ))}
-        </ClothesContainer>
+        {related.isError ? (
+          <QueryError retry={related.refetch} />
+        ) : (
+          <ProductGrid products={related.data ?? []} category={category} />
+        )}
       </div>
     </>
   );

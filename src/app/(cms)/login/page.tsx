@@ -5,8 +5,8 @@ import { useForm, SubmitHandler, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { useRouter } from 'next/navigation';
-import { authenticationService } from '@/hooks/useAuthenticate';
-import InputField from '@/components/Input/Input';
+import { signIn } from '@/services/session';
+import InputField from '@/components/InputField';
 import Button from '@/components/Button';
 
 const loginSchema = yup
@@ -28,7 +28,7 @@ const Login = () => {
   });
 
   const onSubmit: SubmitHandler<FormValues> = async (data) => {
-    if (await authenticationService(data.account, data.password).catch(() => false)) {
+    if (await signIn(data.account, data.password).catch(() => false)) {
       router.push('/dashboard/list');
     } else {
       message.error('登入失敗，請確認帳號密碼與管理員權限');
