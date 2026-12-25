@@ -1,4 +1,5 @@
 'use client';
+import { prepareImage } from '@/lib/utils/uploadImage';
 import { QueryParams, ProductSearchResponse } from '@/interface';
 import axios, { AxiosResponse } from 'axios';
 import { message } from 'antd';
@@ -87,10 +88,11 @@ export const deleteMultipleProductApi = async (image_ids: string[]) => {
   }
 };
 
-export const postProductApi = async (formData: any) => {
+export const postProductApi = async (formData: FormData) => {
   try {
-    const res: AxiosResponse<any> = await AxiosInstance.post('images/upload', formData);
-    const { data } = res;
+    const file = formData.get('image');
+    if (file instanceof File) formData.set('image', await prepareImage(file));
+    await AxiosInstance.post('images/upload', formData);
     message.success('上傳成功');
     return 'success';
   } catch {
@@ -98,9 +100,11 @@ export const postProductApi = async (formData: any) => {
     return 'fail';
   }
 };
-export const putProductApi = async (image_id: string | undefined, formData: any) => {
+export const putProductApi = async (image_id: string | undefined, formData: FormData) => {
   try {
-    const res: AxiosResponse<any> = await AxiosInstance.put(`images/${image_id}`, formData);
+    const file = formData.get('image');
+    if (file instanceof File) formData.set('image', await prepareImage(file));
+    await AxiosInstance.put(`images/${image_id}`, formData);
     message.success('更新成功');
     return 'success';
   } catch {

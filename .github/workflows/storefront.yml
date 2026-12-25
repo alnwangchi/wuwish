@@ -1,0 +1,27 @@
+name: Storefront preview
+on:
+  push:
+    branches: ['preview/supabase-storefront']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-lock
+          path: package-lock.json
+          retention-days: 1
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:storefront
+      - run: npm run build
+      - run: npm run test:preview

@@ -33,7 +33,7 @@ const SearchPage = () => {
   }, [keyword, currentPage]);
 
   const onChange: PaginationProps['onChange'] = (page) => {
-    router.push(`${pathname}?keyword=${keyword}&page=${page}`);
+    router.push(`${pathname}?keyword=${encodeURIComponent(keyword)}&page=${page}`);
   };
 
   const breadcrumbItems = [

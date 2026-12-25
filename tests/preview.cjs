@@ -1,0 +1,64 @@
+// Start after next build. Only GETs against the preview and published catalog assets.
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { setTimeout: delay } = require('node:timers/promises');
+const origin = 'http://127.0.0.1:3200';
+const storage = 'https://fxxayzfxciqugemtwepo.supabase.co/storage/v1/object/';
+
+async function get(path) {
+  const response = await fetch(origin + path, { signal: AbortSignal.timeout(25000) });
+  assert.equal(response.status, 200, path + ' HTTP ' + response.status);
+  return response;
+}
+
+async function image(url) {
+  assert.ok(url.startsWith(storage), 'Unexpected image origin');
+  const res = await fetch(url, { signal: AbortSignal.timeout(25000) });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /^image\//);
+  assert.ok((await res.arrayBuffer()).byteLength > 0);
+}
+
+async function check() {
+  const home = await get('/');
+  assert.match(home.headers.get('x-robots-tag') || '', /noindex/);
+  assert.ok((await home.text()).includes(storage + 'public/wuwish-site/'));
+  const search = async (q) => (await get('/api/images/search?' + q)).json();
+  const list = await search('page_size=25');
+  assert.equal(list.total_count, 4485);
+  assert.equal(list.results.length, 25);
+  assert.equal((await search('page_number=180')).results.length, 10);
+  assert.equal((await search('business_type=sell')).total_count, 0);
+  const disney = await search('category=disney&page_size=1');
+  const first = disney.results[0];
+  const detail = await (await get('/api/images/' + first.image_id + '?details=true')).json();
+  assert.equal(detail.image_id, first.image_id);
+  assert.deepEqual(detail.info, first.info);
+  assert.ok((await search('is_search_bar=true&name=' + encodeURIComponent(first.info.name))).total_count);
+  assert.ok((await search('category=popular-recommendations&newest=true')).results.length);
+  assert.equal((await search('is_random=true&page_size=10')).results.length, 10);
+  await image(detail.image_path);
+  const banners = await (await get('/api/banners')).json();
+  assert.equal(banners.length, 7);
+  await Promise.all(banners.map(row => image(row.image)));
+  for (const path of ['/product-rent/disney','/product-rent/disney/' + first.image_id,
+    '/search?keyword=disney','/login','/faq','/rent-process']) await get(path);
+  assert.equal((await fetch(origin + '/api/session')).status, 401);
+  console.log('Storefront OK: 4485 rentals, no sale items, search, order, detail, 7 banners and images');
+}
+
+async function main() {
+  const app = spawn(process.execPath, [require.resolve('next/dist/bin/next'), 'start',
+    '--hostname', '127.0.0.1', '--port', '3200'], { stdio:'inherit' });
+  try {
+    for (let i=0; i<60; ++i) {
+      if (app.exitCode !== null) throw new Error('Preview server failed to start');
+      if (await fetch(origin + '/api/session').catch(() => null)) break;
+      await delay(300);
+    }
+    await check();
+  } finally {
+    app.kill();
+  }
+}
+main().catch(err => { console.error(err.message); process.exitCode=1; });
