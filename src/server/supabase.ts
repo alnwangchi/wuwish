@@ -33,7 +33,7 @@ export async function supabase<T>(
   const response = await fetch(origin + path, {
     headers,
     method: body === undefined ? 'GET' : 'POST',
-    body: mime ? (body as Buffer) : JSON.stringify(body),
+    body: mime ? (body as Uint8Array) : JSON.stringify(body),
     cache: 'no-store',
     signal: AbortSignal.timeout(20000)
   });
@@ -84,8 +84,8 @@ export async function signed<T extends Media>(rows: T[]) {
 export async function upload(token: string, file: FormDataEntryValue | null) {
   if (!file || typeof file === 'string') throw new ApiError(400);
   if (file.size > 4194304) throw new ApiError(413);
-  const bytes = Buffer.from(await file.arrayBuffer());
-  const hex = bytes.subarray(0, 12).toString('hex');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const hex = Buffer.from(bytes.subarray(0, 12)).toString('hex');
   const ext = hex.startsWith('ffd8ff')
     ? 'jpg'
     : hex.startsWith('89504e470d0a1a0a')
