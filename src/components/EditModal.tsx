@@ -100,7 +100,6 @@ const EditModal: FC<EditModalProps> = ({ open, setOpen, data, filterParams, onSe
       depot: data?.depot,
       title: data?.title
     });
-    setHasImageChanged(false); // 重置圖片變更狀態
     // 清除未 submit 的預覽圖
     return () => {
       setLocalPreviewImg('');

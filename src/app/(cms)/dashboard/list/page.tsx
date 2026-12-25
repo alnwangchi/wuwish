@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 'use client';
 import EditModal from '@/components/EditModal';
 import DataTable from '@/components/Tables';
@@ -7,7 +6,7 @@ import { BusinessType, ProductSearchResponse } from '@/interface';
 import { deleteMultipleProductApi, deleteProductApi, queryApi } from '@/server';
 import { ExclamationCircleFilled } from '@ant-design/icons';
 import { Button, Card, Image, Input, Modal, PaginationProps, Select, Space } from 'antd';
-import { ColumnsType } from 'antd/es/table/interface';
+import type { TableColumnsType } from 'antd';
 import { usePathname, useSearchParams } from 'next/navigation';
 import React, { useCallback, useEffect, useState } from 'react';
 
@@ -131,7 +130,7 @@ const List = () => {
       title,
       icon: <ExclamationCircleFilled />,
       okText: '確認',
-      okType: 'danger',
+      okButtonProps: { danger: true },
       cancelText: '取消',
       onOk() {
         if (type === DeleteType.Single && image_id) {
@@ -154,7 +153,7 @@ const List = () => {
     });
   };
 
-  const rentColumns: ColumnsType<ListType> = [
+  const rentColumns: TableColumnsType<ListType> = [
     {
       title: '圖片',
       dataIndex: 'image',
@@ -287,7 +286,7 @@ const List = () => {
 
   return (
     <div className="container py-10">
-      <Card bordered={false} className="w-full">
+      <Card variant="borderless" className="w-full">
         <Space.Compact className="w-full">
           <Select
             className="w-24"

@@ -1,0 +1,12 @@
+.git
+.github
+.next
+.vercel
+node_modules
+*.tsbuildinfo
+*.pem
+.env*.local
+api-lab
+docs
+scripts
+supabase

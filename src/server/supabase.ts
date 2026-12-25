@@ -33,7 +33,7 @@ export async function supabase<T>(
   const response = await fetch(origin + path, {
     headers,
     method: body === undefined ? 'GET' : 'POST',
-    body: mime ? (body as Uint8Array) : JSON.stringify(body),
+    body: mime ? (body as Uint8Array<ArrayBuffer>) : JSON.stringify(body),
     cache: 'no-store',
     signal: AbortSignal.timeout(20000)
   });

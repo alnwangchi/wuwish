@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import Footer from '@/components/Footer';
 import Header from '@/components/Header';
-import RootStyleRegistry from '@/components/RootStyleRegistry';
+import { AntdRegistry } from '@ant-design/nextjs-registry';
 import Analytics from '@/ga/Analytics';
 import type { Metadata } from 'next';
 import './form.css';
@@ -58,14 +58,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         )}
       </head>
       <body>
-        <RootStyleRegistry>
+        <AntdRegistry>
           <Header />
           {/* minus Header and Footer */}
           <div className="min-h-[calc(100vh-340px)]">
             <Suspense fallback={null}>{children}</Suspense>
           </div>
           <Footer />
-        </RootStyleRegistry>
+        </AntdRegistry>
       </body>
     </html>
   );

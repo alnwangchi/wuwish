@@ -39,7 +39,7 @@ const FAQPage = () => {
         <section className="space-y-4 text-justify leading-loose" key={idx}>
           <div className="flex items-center gap-2">
             {faq.icon}
-            <h2 className="title-effect inline-block text-center shadow">{faq.category}</h2>
+            <h2 className="title-effect inline-block text-center shadow-sm">{faq.category}</h2>
           </div>
           {faq.items.map((item, idx, ary) => (
             <div className="space-y-2" key={idx}>

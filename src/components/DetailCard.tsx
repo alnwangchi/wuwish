@@ -43,7 +43,7 @@ const DetailCard: FC<DetailCardProps> = (props) => {
           <span>{name}</span>
         </p>
         {content && (
-          <p className="!mb-10">
+          <p className="mb-10!">
             <span>內容 : </span>
             <span>{content}</span>
           </p>

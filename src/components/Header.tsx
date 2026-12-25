@@ -6,7 +6,7 @@ import clsx from 'clsx';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { KeyboardEvent, RefObject, useEffect, useRef, useState } from 'react';
+import { KeyboardEvent, RefObject, useRef, useState } from 'react';
 import { FaInstagram, FaSquareFacebook, FaXmark } from 'react-icons/fa6';
 import { FaSearch } from 'react-icons/fa';
 import { SiLine } from 'react-icons/si';
@@ -18,18 +18,17 @@ const Header = () => {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith('/dashboard') || pathname.startsWith('/login');
 
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const isMenuOpen = menuPath === pathname;
+  const closeMenu = () => setMenuPath(null);
+  if (menuPath !== null && !isMenuOpen) closeMenu();
   const desktopInputRef = useRef<InputRef>(null);
   const panelInputRef = useRef<InputRef>(null);
-
-  useEffect(() => {
-    setIsMenuOpen(false);
-  }, [pathname]);
 
   const handleSearch = (keyword: string | undefined) => {
     if (!!keyword && !!keyword.trim()) {
       router.push(`/search?keyword=${encodeURIComponent(keyword)}`);
-      setIsMenuOpen?.(false);
+      closeMenu();
     }
   };
 
@@ -46,7 +45,7 @@ const Header = () => {
     handleSearch(keyword);
   };
 
-  const onIconClick = (ref: RefObject<InputRef>) => () => {
+  const onIconClick = (ref: RefObject<InputRef | null>) => () => {
     handleSearch(ref.current?.input?.value);
   };
 
@@ -81,7 +80,7 @@ const Header = () => {
               alt="神龍變裝"
               sizes="(max-width: 640px) 220px, 300px"
               className="h-auto w-[220px] sm:w-[300px]"
-              priority
+              preload
             />
           </Link>
           <section className="hidden sm:flex-col sm:justify-center md:flex lg:px-2">
@@ -127,14 +126,14 @@ const Header = () => {
                   });
                 }}
               >
-                <Image src={icon_line} width={32} height={32} alt="line" priority />
+                <Image src={icon_line} width={32} height={32} alt="line" preload />
               </a>
             </div>
             <div className="flex items-center gap-4">
               <div className="flex">
                 <div className="relative">
                   <Input
-                    className="rounded-none p-2 !font-cubic placeholder:font-cubic placeholder:text-xs"
+                    className="rounded-none p-2 font-cubic! placeholder:font-cubic placeholder:text-xs"
                     styles={{}}
                     placeholder="輸入文字 搜尋服裝"
                     onPressEnter={onSearch}
@@ -150,7 +149,7 @@ const Header = () => {
                       width={25}
                       height={25}
                       alt="line"
-                      priority
+                      preload
                       aria-label="搜尋服裝"
                     />
                   </span>
@@ -171,7 +170,7 @@ const Header = () => {
         <button
           type="button"
           aria-label={isMenuOpen ? '關閉搜尋選單' : '搜尋服裝'}
-          onClick={() => setIsMenuOpen((prev) => !prev)}
+          onClick={() => setMenuPath(isMenuOpen ? null : pathname)}
           className="f-center h-11 w-11 rounded-full bg-primary-yellow text-black shadow-lg shadow-black/40 transition hover:scale-110"
         >
           {isMenuOpen ? <FaXmark className="h-5 w-5" /> : <FaSearch className="h-5 w-5" />}
@@ -218,7 +217,7 @@ const Header = () => {
         <div className="container flex flex-col items-center gap-2">
           <div className="relative w-full">
             <Input
-              className="rounded-none p-2 !font-cubic placeholder:font-cubic"
+              className="rounded-none p-2 font-cubic! placeholder:font-cubic"
               styles={{}}
               placeholder="輸入文字 搜尋服裝"
               onPressEnter={onSearch}
@@ -234,14 +233,14 @@ const Header = () => {
                 width={25}
                 height={25}
                 alt="line"
-                priority
+                preload
               />
             </span>
           </div>
           <nav className="flex flex-col items-center gap-2">
-            <NavItem text="租借流程" href="/rent-process" setIsMenuOpen={setIsMenuOpen} />
-            <NavItem text="常見問題" href="/faq" setIsMenuOpen={setIsMenuOpen} />
-            <NavItem text="關於我們" href="/about" setIsMenuOpen={setIsMenuOpen} />
+            <NavItem text="租借流程" href="/rent-process" setIsMenuOpen={closeMenu} />
+            <NavItem text="常見問題" href="/faq" setIsMenuOpen={closeMenu} />
+            <NavItem text="關於我們" href="/about" setIsMenuOpen={closeMenu} />
           </nav>
         </div>
       </section>

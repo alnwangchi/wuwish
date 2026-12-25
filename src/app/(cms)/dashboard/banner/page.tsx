@@ -49,7 +49,7 @@ const DragHandle: FC = () => {
       type="text"
       size="small"
       icon={<HolderOutlined />}
-      style={{ cursor: 'move' }}
+      className="cursor-move"
       ref={setActivatorNodeRef}
       {...listeners}
     />
@@ -222,7 +222,7 @@ const UploadBannerPage: FC = () => {
 
   return (
     <div className="p-6">
-      <Card bordered={false} className="w-full">
+      <Card variant="borderless" className="w-full">
         <div className="mb-4">
           <div className="flex justify-between">
             <h2 className="text-xl font-semibold">Banner 管理</h2>
@@ -230,7 +230,7 @@ const UploadBannerPage: FC = () => {
               type="primary"
               icon={<CheckOutlined />}
               onClick={handleConfirmUpdate}
-              size="middle"
+              size="medium"
               loading={isUpdating}
               disabled={isUpdating || dataSource.length !== 7}
             >
@@ -252,7 +252,7 @@ const UploadBannerPage: FC = () => {
               columns={columns}
               dataSource={dataSource.slice(0, 7)}
               pagination={false}
-              size="middle"
+              size="medium"
               className="rounded-lg bg-white shadow-md"
             />
           </SortableContext>

@@ -71,7 +71,7 @@ const UploadPage = () => {
 
   return (
     <div className="container grid grid-cols-2 gap-4 p-4">
-      <Card bordered={false} className="w-full">
+      <Card variant="borderless" className="w-full">
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col">
           {/* 1131006 需要一圖多類 */}
           <div className="mb-4">

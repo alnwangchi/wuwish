@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 'use client';
 import { Button, Card } from 'antd';
 import axios from 'axios';
@@ -51,7 +50,7 @@ const IndexNowPage = () => {
 
   return (
     <div className="container grid items-center">
-      <Card bordered={false} className="w-full">
+      <Card variant="borderless" className="w-full">
         <Button
           onClick={() => {
             notifyIndexNow(sitemapUrls);

@@ -66,7 +66,7 @@ const Pagination: FC<PaginationPropsCustomize> = ({ current, total = 0, onChange
                 // (page === 1 || page > 9) 是為了 timer 這個爛字型佔位個別調整
                 className={clsx(
                   'ab-center font-timer text-xl font-bold',
-                  (page === 1 || page > 9) && '!left-[43%]'
+                  (page === 1 || page > 9) && 'left-[43%]!'
                 )}
               >
                 {page}
@@ -87,7 +87,7 @@ const Pagination: FC<PaginationPropsCustomize> = ({ current, total = 0, onChange
               className="hue-rotate-[-160deg] saturate-200"
             />
             <input
-              className="ab-center w-full border-none bg-transparent text-center font-timer text-xl font-bold outline-none"
+              className="ab-center w-full border-none bg-transparent text-center font-timer text-xl font-bold outline-hidden"
               value={jumpValue}
               maxLength={2}
               onChange={(e) => {

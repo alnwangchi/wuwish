@@ -116,7 +116,7 @@ export default function Carousel() {
           src={carousel_left}
           alt="向左滑動"
           className="cursor-pointer opacity-60 contrast-50 hover:opacity-100 hover:contrast-100"
-          priority
+          preload
         />
       </div>
       <Slider key={sliderKey} {...settings} onInstance={handleSliderInstance}>
@@ -127,8 +127,8 @@ export default function Carousel() {
               src={image.src}
               alt={image.alt || '活動檔期公告輪播'}
               fill
-              style={{ objectFit: 'cover' }}
-              priority={index === 0}
+              className="object-cover"
+              preload={index === 0}
             />
           </div>
         ))}
@@ -143,7 +143,7 @@ export default function Carousel() {
           src={carousel_right}
           alt="向右滑動"
           className="cursor-pointer opacity-60 contrast-50 hover:opacity-100 hover:contrast-100"
-          priority
+          preload
         />
       </div>
     </div>

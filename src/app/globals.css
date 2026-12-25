@@ -1,3 +1,28 @@
+@import "tailwindcss" source("../") important;
+
+@theme {
+  --color-primary-dk: #010a0f;
+  --color-primary-yellow: #f4e101;
+  --color-deco-blue: #53d2ff;
+  --color-primary-orange: #ffa500;
+  --font-cubic: cubic;
+  --font-timer: timer;
+  --text-clamp1: clamp(1.25rem, 3.5vw, 2.5rem);
+  --text-clamp2: clamp(1rem, 2vw, 1.5rem);
+}
+
+/* Keep the existing storefront widths independent of the grid breakpoints. */
+@utility container {
+  @apply mx-auto px-4;
+  @media (width >= 640px) { max-width: 640px; }
+  @media (width >= 768px) {
+    @apply px-6;
+    max-width: 768px;
+  }
+  @media (width >= 960px) { max-width: 960px; }
+  @media (width >= 1080px) { max-width: 1080px; }
+}
+
 @font-face {
   font-family: 'cubic';
   src: url('../assets/font/Cubic_11_1.013_R.woff'), url('../assets/font/Cubic_11_1.013_R.woff2'),
@@ -12,11 +37,17 @@
   font-display: swap;
 }
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
 @layer base {
+  /* Preserve the v3 preflight defaults used by forms and dividers. */
+  *, ::before, ::after {
+    @apply border-gray-200;
+  }
+  button:enabled, [role="button"]:not(:disabled) {
+    @apply cursor-pointer;
+  }
+  input::placeholder, textarea::placeholder {
+    @apply text-gray-400;
+  }
   body {
     @apply bg-[#07192F];
   }
@@ -31,33 +62,30 @@
   }
 }
 
-@layer components {
-  .btn {
-    @apply mb-3 rounded bg-[#ec5990] pl-5 pr-4 tracking-[10px] !important;
+@utility btn {
+  @apply mb-3 rounded-sm bg-[#ec5990] pl-5 pr-4 tracking-[10px];
+  &:hover {
+    @apply cursor-pointer text-black;
   }
-  .btn:hover {
-    @apply cursor-pointer text-black !important;
-  }
-  .btn:active {
-    @apply translate-y-[3px]	opacity-80 transition-all !important;
+  &:active {
+    @apply translate-y-[3px] opacity-80 transition-all;
   }
 }
 
-@layer utilities {
-  .ab-center {
-    @apply absolute left-2/4 top-2/4 -translate-x-1/2 -translate-y-1/2;
-  }
-  .f-center {
-    @apply flex items-center justify-center;
-  }
-  /* fill miidle section by minusing Header and Footer height */
-  .mid-fill {
-    @apply min-h-[calc(100vh_-_370px)];
-  }
+@utility ab-center {
+  @apply absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2;
+}
 
-  .breadcrumb {
-    @apply text-xs text-white underline underline-offset-4 hover:text-primary-yellow md:text-sm !important;
-  }
+@utility f-center {
+  @apply flex items-center justify-center;
+}
+
+@utility mid-fill {
+  @apply min-h-[calc(100vh_-_370px)];
+}
+
+@utility breadcrumb {
+  @apply text-xs text-white underline underline-offset-4 hover:text-primary-yellow md:text-sm;
 }
 
 body {
