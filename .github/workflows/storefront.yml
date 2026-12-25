@@ -9,19 +9,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - uses: actions/upload-artifact@v4
-        with:
-          name: npm-lock
-          path: package-lock.json
-          retention-days: 1
+      - name: Report public npm lock changes
+        run: |
+          node <<'NODE'
+          const before=JSON.parse(require('child_process').execFileSync('git',['show','HEAD:package-lock.json'])).packages;
+          const after=require('./package-lock.json').packages;
+          for(const name of new Set([...Object.keys(before),...Object.keys(after)])){
+            const entry=after[name] || null;
+            if(entry?.resolved && !entry.resolved.startsWith('https://registry.npmjs.org/'))throw Error('Unexpected source');
+            if(JSON.stringify(before[name])!==JSON.stringify(after[name]))console.log('DependencyChange '+JSON.stringify([name,entry]));
+          }
+          console.log('DependencyTotal '+Object.keys(after).length);
+          NODE
+      - name: Check Vercel preview access
+        run: curl -sS -o /dev/null --max-time 20 -w 'Preview HTTP %{http_code}' 'https://wuwish-kttm-git-preview-supabase-st-938902-alnwangchis-projects.vercel.app/' || true
       - run: npm ci --no-audit --no-fund
       - run: npm run test:storefront
       - run: npm run build
       - run: npm run test:preview
+        env:
+          CHECK_BROWSER: "true"

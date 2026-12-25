@@ -28,7 +28,7 @@ const Header = () => {
 
   const handleSearch = (keyword: string | undefined) => {
     if (!!keyword && !!keyword.trim()) {
-      router.push(`/search?keyword=${keyword}`);
+      router.push(`/search?keyword=${encodeURIComponent(keyword)}`);
       setIsMenuOpen?.(false);
     }
   };

@@ -57,6 +57,7 @@ async function main() {
       await delay(300);
     }
     await check();
+    if (process.env.CHECK_BROWSER === 'true') await require('./browser.cjs').browserCheck(origin);
   } finally {
     app.kill();
   }
