@@ -27,7 +27,11 @@ before(async () => {
     grant select on storage.objects to anon, authenticated;
     grant insert on storage.objects to authenticated;
   `);
-  for (const file of ['202612250002_wuwish_catalog.sql', '202612250004_storefront.sql']) {
+  for (const file of [
+    '202612250002_wuwish_catalog.sql',
+    '202612250004_storefront.sql',
+    '202612280001_banner_reorder.sql'
+  ]) {
     await db.exec(fs.readFileSync(path.join(__dirname, '../supabase/migrations', file), 'utf8'));
   }
   await db.exec(`
@@ -144,4 +148,34 @@ test('invalid banner replacement rolls back all seven positions', async () => {
     rows[0].banners.map((row) => row.key),
     seven.map((slot) => slot.key)
   );
+});
+
+test('admin banner publish scopes the shift and replaces one image', async () => {
+  const { rows } = await db.query(
+    "select pg_get_functiondef('public.catalog_write(text,jsonb)'::regprocedure) as src"
+  );
+  // PGlite has no Supabase safe-update guard. Check the statement as well as its effects.
+  assert.match(rows[0].src, /set sort_order=b\.sort_order\+7\s+where b\.legacy_id in/i);
+  await login(admin);
+  await stageImage();
+  const slots = seven.map((slot, i) => (i === 2 ? { ...slot, path: image } : slot));
+  const saved = await write('banners', slots);
+  assert.deepEqual(
+    saved.map((row) => [row.key, row.order]),
+    seven.map((slot, i) => [slot.key, i + 1])
+  );
+  assert.equal(saved[2].image_path, image);
+  assert.equal(saved[0].image_path, 'banner/7.png');
+});
+
+test('a stale bulk delete leaves every selected product available', async () => {
+  await login(admin);
+  await stageImage();
+  const info = { name: '驗收', category: 'disney' };
+  const { image_id } = await write('create', { info, path: image });
+  await db.exec('savepoint before_delete');
+  await assert.rejects(write('delete', { image_ids: [image_id, 'missing'] }), /stale selection/);
+  await db.exec('rollback to before_delete');
+  await login();
+  assert.equal((await search()).results[0].image_id, image_id);
 });

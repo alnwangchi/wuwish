@@ -4,7 +4,7 @@
 
 ## 技術棧升級預覽
 
-[`upgrade/stack-v1` 的獨立預覽](https://wuwish-kttm-git-upgrade-stack-v1-alnwangchis-projects.vercel.app) 沿用 Supabase 的唯讀資料來源。原預覽保留作為對照。兩個分支各自比對 Vercel 回傳的 Git 版本，避免驗收到其他分支或舊版本。
+[`upgrade/stack-v1` 的獨立預覽](https://wuwish-kttm-git-upgrade-stack-v1-alnwangchis-projects.vercel.app) 使用 Supabase，前台唯讀，登入且具網站管理員權限的後台可寫入。原預覽保留作為對照。兩個分支各自比對 Vercel 回傳的 Git 版本，避免驗收到其他分支或舊版本。
 
 本次使用 Next.js 16、React 19、Ant Design 6、Tailwind CSS 4、TypeScript 6 與 ESLint 10。以 `.nvmrc` 與 `package-lock.json` 為準。Tailwind 主題、自訂工具與容器寬度定義在 `src/app/globals.css`。[SEO 架構改善](./SEO_TODO.md) 另案處理。
 
@@ -21,7 +21,7 @@ npm run test:preview
 ```
 
 - `npm run verify` 依序檢查測試與工作流程格式、ESLint、型別、自動化測試、正式模式建置和首頁資源。可用 `npm run check` 只執行建置前檢查。
-- `npm run test:db` 在記憶體中的 PostgreSQL（PGlite）執行 002 空表結構和 004 函式與權限規則。每個案例結束後回滾。JWT、Storage 物件表和測試資料由測試建立，不需要 Supabase 密鑰。這些測試不涵蓋真實登入和檔案傳輸。
+- `npm run test:db` 在記憶體中的 PostgreSQL（PGlite）執行 002 空表結構和 004 函式與權限規則，再套用 202612280001 輪播排序修正。每個案例結束後回滾。JWT、Storage 物件表和測試資料由測試建立，不需要 Supabase 密鑰。這些測試不涵蓋真實登入和檔案傳輸。
 - `npm run check:budget` 從建置後的首頁 HTML 取出不重複的 Next.js 外部腳本，逐檔 gzip 後加總。以第四階段的 239,236 bytes 為基準，暫定上限為 280 KiB，預載圖片至多一張。這項檢查不測量 LCP。
 - `npm run test:e2e` 需要已建置的網站與 Google Chrome。前後台使用模擬 API 和圖片，攔截寫入，檢查瀏覽、搜尋、登入轉址、取消編輯、圖片預覽及輪播清單。兩種本機瀏覽器驗收請依序執行，避免同時占用 3200 埠。
 - `npm run test:preview` 透過本機建置唯讀查詢 Supabase。驗收基準為 4,485 筆出租、其中 1,023 筆 `cartoonsanimations`、零筆舊代碼「卡通/動漫」及 7 筆輪播。正式允許編輯後要同步更新基準。加上 `CHECK_BROWSER=true` 可檢查 390、640、768、1024、1440 像素版面及桌機、手機搜尋。
@@ -34,7 +34,7 @@ Vercel 與 Actions 分別啟動。線上驗收會等待預覽站回傳的 `X-WuW
 
 ## 資料及權限
 
-預覽分支只使用新 Supabase 專案。資料庫已經套用 004 和 005，不要對既有專案重跑。004 依賴已匯入的 products、categories、product_categories、banners 和 Storage，005 建立網站公開素材桶。原始備份和早期驗證工具保留在原工作區。
+預覽分支只使用新 Supabase 專案。資料庫已經套用 004、005 及 202612280001（限定更新七筆經驗證的輪播，保留安全更新限制），不要對既有專案重跑。004 依賴已匯入的 products、categories、product_categories、banners 和 Storage，005 建立網站公開素材桶。原始備份和早期驗證工具保留在原工作區。
 
 | 用途 | 來源 | 限制 |
 | --- | --- | --- |
