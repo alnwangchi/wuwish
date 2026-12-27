@@ -42,8 +42,8 @@ Vercel 與 Actions 分別啟動。線上驗收會等待預覽站回傳的 `X-WuW
 | 首頁輪播 | catalog_banners | 依 sort_order 排序 |
 | 商品圖和輪播圖 | wuwish-rent-import | 私有，透過 RLS 與批次簽名提供六小時網址 |
 | 介面圖示、背景、社群圖片 | wuwish-site | 公開網站素材，共 36 個物件 |
-| 商品編輯與輪播排序 | catalog_write | Supabase Auth 管理員，未開通 |
+| 商品編輯與輪播排序 | catalog_write | Supabase Auth 驗證與網站管理員權限 |
 
-網站只使用 Supabase publishable key。不要把 service role 或測試端點密鑰加入網站。登入介面使用電子郵件與密碼，成功時使用 HttpOnly Cookie。未來需另行核准建立管理員，並在可信任的管理端將 app_metadata.wuwish_admin 設為布林值 true。一般登入、自訂 user_metadata 或舊版 Cookie 都沒有寫入權限。
+網站只使用 Supabase publishable key。不要把 service role 或測試端點密鑰加入網站。後台沿用舊帳號名稱，伺服器將它對應至專用的 Supabase Auth 身分。密碼由 Auth 驗證，舊密碼不會遷移。原先的電子郵件登入方式仍適用於已授權的帳號。管理員必須由可信任的管理端設定 `app_metadata.wuwish_admin` 為布林值 `true`。請保持公開註冊關閉。內部帳號不收信，忘記密碼時由專案管理員透過 Auth 重設。登入後以 HttpOnly Cookie 維持工作階段，登出會清除本機 Cookie。一般登入、自訂 user_metadata 或舊版 Cookie 都沒有寫入權限。
 
 圖片以新路徑上傳，商品下架保留原始物件。對應資料庫寫入失敗時可能留下未引用的新物件，清理前須比對關聯並保留匯入備份。每張圖片送往 API 的上限為 4 MiB。SVG、BMP 及超限的靜態圖片會嘗試在瀏覽器轉換，超限 GIF 不會自動壓縮。

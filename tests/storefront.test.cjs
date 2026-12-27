@@ -329,3 +329,39 @@ test('duplicate product IDs and invalid banner slots do not publish', async (t) 
   }
   assert.equal(calls.mock.callCount(), 4);
 });
+
+test('the original username authenticates via Supabase and requires a trusted admin role', async (t) => {
+  let granted = false;
+  const calls = api(t, (path, body) => {
+    assert.equal(path, '/auth/v1/token');
+    assert.deepEqual(body, { email: 'admin@wuwish.invalid', password: 'fixture' });
+    return {
+      access_token: 'mock-token',
+      expires_in: 3600,
+      user: { app_metadata: { wuwish_admin: granted }, user_metadata: { wuwish_admin: true } }
+    };
+  });
+  const login = (account) =>
+    session.POST(request('session', 'POST', JSON.stringify({ account, password: 'fixture' })));
+  assert.equal((await login('unknown')).status, 401);
+  assert.equal(calls.mock.callCount(), 0);
+  const denied = await login('admin');
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get('set-cookie'), null);
+  granted = true;
+  const ok = await login(' admin ');
+  assert.equal(ok.status, 200);
+  assert.match(ok.headers.get('set-cookie'), /wuwish_session=mock-token/);
+  assert.equal(calls.mock.callCount(), 2);
+});
+
+test('only a same-origin logout clears the dashboard cookie', async () => {
+  const denied = await session.DELETE(
+    request('session', 'DELETE', undefined, { origin: 'https://other.org' })
+  );
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get('set-cookie'), null);
+  const ok = await session.DELETE(request('session', 'DELETE'));
+  assert.equal(ok.status, 200);
+  assert.match(ok.headers.get('set-cookie'), /wuwish_session=;.*1970/);
+});

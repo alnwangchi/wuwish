@@ -29,11 +29,15 @@ export async function POST(req: NextRequest) {
       password.length > 4096
     )
       throw new ApiError(400);
+    // The legacy username is only an alias. Supabase verifies the password and role.
+    const login = account.trim();
+    const email = login === 'admin' ? 'admin@wuwish.invalid' : login;
+    if (!email.includes('@')) throw new ApiError(401);
     const data = await supabase<{
       access_token: string;
       expires_in: number;
       user: { app_metadata: { wuwish_admin?: boolean } };
-    }>('/auth/v1/token?grant_type=password', { email: account.trim(), password });
+    }>('/auth/v1/token?grant_type=password', { email, password });
     if (data.user.app_metadata?.wuwish_admin !== true) throw new ApiError(403);
     const response = json({ authenticated: true });
     response.cookies.set(session, data.access_token, {
@@ -43,6 +47,17 @@ export async function POST(req: NextRequest) {
       maxAge: data.expires_in,
       path: '/'
     });
+    return response;
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    sameOrigin(req);
+    const response = json({ authenticated: false });
+    response.cookies.delete(session);
     return response;
   } catch (err) {
     return fail(err);
