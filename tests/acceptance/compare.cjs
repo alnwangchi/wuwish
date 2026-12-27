@@ -88,12 +88,15 @@ async function filters() {
     checks.push([category, a.total_count, b.total_count, equal(ids(expected), ids(b.results))]);
   }
   log('categories', checks);
+  if (checks.length !== 25 || checks.some(([key,a,b,same]) =>
+    key === 'cartoonsanimations' ? b !== a+5 : a !== b || !same)) process.exitCode = 1;
   const queries = ['公主','disney','001','wuwish-nomatch-20261228'].map((name) =>
     ({ name, title: name, number: name, is_search_bar: true }));
   queries.push({ ...rent, category: 'disney', page_number: 2 }, { ...rent, page_number: 180 },
     { ...rent, page_number: 181 });
   for (const q of queries) {
     const [a,b] = await both((i) => query(i,q));
+    if (a.total_count !== b.total_count || !equal(ids(a.results),ids(b.results))) process.exitCode = 1;
     log('filter', [q.name || q.page_number, a.total_count, b.total_count, a.results.length, b.results.length,
       equal(ids(a.results),ids(b.results))]);
   }
@@ -114,7 +117,11 @@ async function latency(pair) {
     const series = [[], []];
     for (let j=0;j<10;j++) {
       const samples = await both((i) => read(urls[i]));
-      if (name === 'image' && j === 0) log('image', [samples[0].data.equals(samples[1].data), samples[0].data.length]);
+      if (name === 'image' && j === 0) {
+        const same = samples[0].data.equals(samples[1].data);
+        log('imageMatch', [same, samples[0].data.length]);
+        if (!same) process.exitCode = 1;
+      }
       samples.forEach((r,i) => series[i].push([r.first,r.end]));
     }
     log(name, series.map((s) => [quantiles(s.map((v) => v[0])),quantiles(s.map((v) => v[1]))]));
@@ -153,6 +160,8 @@ function collect() {
     lcp: window.metrics.lcp,
     cls: +window.metrics.cls.toFixed(4),
     overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
+    missing: visible.filter((e) => !e.naturalWidth).map((e) =>
+      [e.complete, e.getAttribute('width'), (e.alt || '').slice(0,30), new URL(e.src,location.href).hostname]),
     broken: visible.filter((e) => !e.naturalWidth).length,
     route: location.pathname,
     cards,
@@ -174,15 +183,27 @@ async function visit(page, i, path, target) {
   let ready = true;
   if (target) {
     ready = await page.waitForFunction((selector) => [...document.querySelectorAll(selector)]
-      .some((e) => e.naturalWidth && e.getBoundingClientRect().width), target, { timeout: 12000 })
+      .some((e) => e.naturalWidth && e.getBoundingClientRect().width &&
+        (!selector.startsWith('a[') || /^\/product-rent\/[^/]+\/[^/]+/.test(e.closest('a').pathname))), target, { timeout: 12000 })
       .then(() => true, () => false);
   }
   const loaded = await page.waitForLoadState('load',{timeout: 10000}).then(() => true, () => false);
   // Same measurement window after load and first content, before automatic carousel advance.
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 1300)));
-  const r = await page.evaluate(collect);
+  let r = await page.evaluate(collect);
+  if (r.broken) {
+    // A lazy image with naturalWidth=0 may still be downloading.
+    await page.waitForFunction(() => [...document.images].every((e) => {
+      const b = e.getBoundingClientRect();
+      return e.naturalWidth || !b.width || !b.height || b.top >= innerHeight ||
+        b.bottom <= 0 || b.right <= 0 || b.left >= innerWidth;
+    }), null, {timeout: 7000}).catch(() => {});
+    const final = await page.evaluate(collect);
+    if (!final.broken) log('late', [i,path,r.broken]);
+    r = final;
+  }
   if (response.status() !== 200 || !ready || !loaded || !r.lcp || r.broken || r.overflow) {
-    log('issue', [i,path,response.status(),ready,loaded,r.broken,r.overflow,r.lcp]);
+    log('issue', [i,path,response.status(),ready,loaded,r.broken,r.overflow,r.lcp,r.missing]);
     process.exitCode = 1;
   }
   return r;
@@ -191,7 +212,7 @@ async function visit(page, i, path, target) {
 async function compareBrowser(id) {
   const browser = await chromium.launch({channel:'chrome'});
   log('Chrome', browser.version());
-  const card = 'a[href*="/product-rent/"] img[src*=":9527"], a[href*="/product-rent/"] img[src*="/object/sign/"]';
+  const card = 'a[href*="/product-rent/"] img';
   const routes = [
     ['/', '.slick-active img'],
     ['/product-rent/disney', card],
@@ -199,7 +220,7 @@ async function compareBrowser(id) {
     ['/product-rent'], ['/product-rent/disney?page=2', card],
     ['/product-rent/popular-recommendations', card],
     ['/search?keyword=公主',card], ['/search?keyword=wuwish-nomatch-20261228'],
-    ['/faq'], ['/rent-process'], ['/login'], ['/dashboard/list']
+    ['/about'], ['/faq'], ['/rent-process'], ['/login'], ['/dashboard/list']
   ];
   try {
     for (const width of [1440,390]) {
@@ -232,6 +253,8 @@ async function compareBrowser(id) {
           const [a,b] = first;
           const differences = ['route','cards','banners','title','text','nav','canonical','schemas']
             .filter((k) => !equal(a[k],b[k]));
+          if (differences.some((k) => ['route','text','nav','banners'].includes(k) || (k==='cards' && idx!==2)))
+            process.exitCode = 1;
           log('page',[width,idx,first.map((r) => [r.cards.length,r.banners,r.route]),differences]);
           if (differences.includes('nav')) log('nav',[idx,a.nav.filter((x)=>!b.nav.includes(x)),b.nav.filter((x)=>!a.nav.includes(x))]);
         }
