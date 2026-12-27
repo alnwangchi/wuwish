@@ -4,3 +4,6 @@ supabase
 docs
 .env*.local
 *.pem
+
+# Local WuWish cutover exports (never deploy)
+.cutover-private/

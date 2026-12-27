@@ -10,3 +10,6 @@ api-lab
 docs
 scripts
 supabase
+
+# Local WuWish cutover exports (never deploy)
+.cutover-private/
