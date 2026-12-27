@@ -15,17 +15,22 @@
 ```sh
 nvm install
 npm ci
-npm run lint
-npm run typecheck
-node --test tests/*.test.cjs
-npm run build
+npm run verify
+npm run test:e2e
 npm run test:preview
 ```
 
-- 單元測試模擬資料庫與圖片上傳，檢查寫入授權、欄位、排序和分頁。
-- 預覽驗收會暫時啟動本機 3200 埠，透過建置後的 Next.js 呼叫 Supabase。它只讀取資料。4,485 筆出租與 7 筆輪播是搬遷驗收基準，正式允許編輯後要同步更新基準。
-- 電腦已安裝 Google Chrome 時可執行 `CHECK_BROWSER=true npm run test:preview`，檢查 390、640、768、1024、1440 像素版面與桌機、手機搜尋。後台表單只在本機建置上使用模擬資料，攔截 API 寫入，不建立管理員或變更資料庫。
-- GitHub Actions 與 Vercel 分別啟動，線上驗收會等預覽站回傳的 X-WuWish-Revision 與本次 Git 提交一致才檢查。發布前應確認兩者都成功。預覽環境預設停用 GA、客服腳本、IndexNow 和索引，正式轉移網域前請保留 `WUWISH_LIVE=false`。
+- `npm run verify` 依序檢查測試與工作流程格式、ESLint、型別、自動化測試、正式模式建置和首頁資源。可用 `npm run check` 只執行建置前檢查。
+- `npm run test:db` 在記憶體中的 PostgreSQL（PGlite）執行 002 空表結構和 004 函式與權限規則。每個案例結束後回滾。JWT、Storage 物件表和測試資料由測試建立，不需要 Supabase 密鑰。這些測試不涵蓋真實登入和檔案傳輸。
+- `npm run check:budget` 從建置後的首頁 HTML 取出不重複的 Next.js 外部腳本，逐檔 gzip 後加總。以第四階段的 239,236 bytes 為基準，暫定上限為 280 KiB，預載圖片至多一張。這項檢查不測量 LCP。
+- `npm run test:e2e` 需要已建置的網站與 Google Chrome。前後台使用模擬 API 和圖片，攔截寫入，檢查瀏覽、搜尋、登入轉址、取消編輯、圖片預覽及輪播清單。兩種本機瀏覽器驗收請依序執行，避免同時占用 3200 埠。
+- `npm run test:preview` 透過本機建置唯讀查詢 Supabase。驗收基準為 4,485 筆出租、其中 1,023 筆 `cartoonsanimations`、零筆舊代碼「卡通/動漫」及 7 筆輪播。正式允許編輯後要同步更新基準。加上 `CHECK_BROWSER=true` 可檢查 390、640、768、1024、1440 像素版面及桌機、手機搜尋。
+
+### GitHub Actions
+
+目標為 `main` 或 `upgrade/stack-v1` 的 PR 執行建置前檢查、建置、首頁資源檢查和隔離 Chrome 測試。推送升級分支時，另執行正式依賴稽核（high 以上會中止）、本機建置與線上預覽的唯讀驗收。Actions 摘要會列出各步驟結果，略過的項目不算通過。
+
+Vercel 與 Actions 分別啟動。線上驗收會等待預覽站回傳的 `X-WuWish-Revision` 與本次提交一致。發布前應確認兩者都成功。預覽環境預設停用 GA、客服腳本、IndexNow 和索引，正式轉移網域前請保留 `WUWISH_LIVE=false`。
 
 ## 資料及權限
 

@@ -36,37 +36,53 @@ async function checkLayout(page) {
   console.log('Layout OK: 390, 640, 768, 1024, 1440');
 }
 
-// Only the browser sees these fixtures. No credentials or live write requests.
-async function checkDashboard(browser, origin) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  page.setDefaultTimeout(15000);
+// Isolated Chrome tests allow only the local build. Never forward fixtures or writes.
+async function fixtures(page, origin, admin) {
   const writes = [];
-  const image = bucket + 'public/wuwish-site/main_logo.png';
+  const image = bucket + 'sign/wuwish-rent-import/test.png?token=fixture';
   const product = {
     image_id: 'a'.repeat(32),
     image_path: image,
     info: { business_type: 'rent', category: 'disney', name: '測試服裝', title: '測試劇名' }
   };
-  await page.route('**/api/**', (route) => {
+  await page.route('**/*', (route) => {
     const request = route.request();
-    const path = new URL(request.url()).pathname;
+    const url = new URL(request.url());
     if (request.method() !== 'GET') {
-      writes.push(path);
+      writes.push(url.pathname);
       return route.abort();
     }
-    if (path === '/api/session') return route.fulfill({ json: { authenticated: true } });
-    if (path === '/api/images/search')
+    if (url.href.startsWith(bucket)) {
+      return route.fulfill({
+        path: path.join(__dirname, '../src/assets/img/ball_icon.png'),
+        contentType: 'image/png'
+      });
+    }
+    if (url.origin !== origin) return route.abort();
+    const endpoint = url.pathname;
+    if (!endpoint.startsWith('/api/')) return route.continue();
+    if (endpoint === '/api/session')
+      return route.fulfill({ status: admin ? 200 : 401, json: { authenticated: admin } });
+    if (endpoint === '/api/images/search')
       return route.fulfill({ json: { results: [product], total_count: 1 } });
-    if (path === '/api/banners')
+    if (endpoint === '/api/images/' + product.image_id) return route.fulfill({ json: product });
+    if (endpoint === '/api/banners')
       return route.fulfill({
         json: Array.from({ length: 7 }, (_, i) => ({
           key: 'banner-' + (i + 1),
           order: i + 1,
-          image
+          image: image + '&slot=' + i
         }))
       });
     return route.abort();
   });
+  return { writes, product };
+}
+
+async function checkDashboard(browser, origin) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.setDefaultTimeout(15000);
+  const { writes, product } = await fixtures(page, origin, true);
   await page.goto(origin + '/dashboard/list');
   await page.getByRole('button', { name: /編\s*輯/ }).click();
   const dialog = page.getByRole('dialog');
@@ -101,13 +117,16 @@ async function checkDashboard(browser, origin) {
   await page.close();
 }
 
-async function browserCheck(origin) {
+async function browserCheck(origin, isolated = false) {
+  if (isolated && new URL(origin).hostname !== '127.0.0.1')
+    throw Error('Fixtures require loopback');
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
-    if (origin.startsWith('http://127.0.0.1:')) await checkDashboard(browser, origin);
+    if (isolated) await checkDashboard(browser, origin);
     for (const width of [1440, 390]) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       page.setDefaultTimeout(15000);
+      const { writes } = isolated ? await fixtures(page, origin, false) : { writes: [] };
       const oldSources = new Set();
       page.on('request', (req) => {
         const url = new URL(req.url());
@@ -152,6 +171,7 @@ async function browserCheck(origin) {
       await page.goto(origin + '/dashboard/list');
       await page.waitForURL(origin + '/login');
       await page.locator('form input[type="password"]').waitFor();
+      assert.deepEqual(writes, []);
       assert.equal(oldSources.size, 0, 'Unexpected legacy requests');
       console.log(
         'Browser OK',

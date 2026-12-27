@@ -2,7 +2,9 @@
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { setTimeout: delay } = require('node:timers/promises');
+const isolated = process.argv.includes('--isolated');
 const deployed = process.env.CHECK_VERCEL === 'true';
+if (isolated && deployed) throw Error('Isolated tests cannot target Vercel');
 const previewOrigins = {
   'preview/supabase-storefront':
     'https://wuwish-kttm-git-preview-supabase-st-938902-alnwangchis-projects.vercel.app',
@@ -15,6 +17,12 @@ const storage = 'https://fxxayzfxciqugemtwepo.supabase.co/storage/v1/object/';
 async function get(path) {
   const response = await fetch(origin + path, { signal: AbortSignal.timeout(25000) });
   assert.equal(response.status, 200, path + ' HTTP ' + response.status);
+  if (deployed)
+    assert.equal(
+      response.headers.get('x-wuwish-revision'),
+      process.env.GITHUB_SHA,
+      'Deployment changed during verification'
+    );
   return response;
 }
 
@@ -78,6 +86,7 @@ async function check() {
 }
 
 async function verify() {
+  if (isolated) return require('./browser.cjs').browserCheck(origin, true);
   await check();
   if (process.env.CHECK_BROWSER === 'true') await require('./browser.cjs').browserCheck(origin);
 }
@@ -111,11 +120,19 @@ async function main() {
     { stdio: 'inherit' }
   );
   try {
+    let ready = false;
     for (let i = 0; i < 60; ++i) {
       if (app.exitCode !== null) throw new Error('Preview server failed to start');
-      if (await fetch(origin + '/api/session').catch(() => null)) break;
+      const response = await fetch(origin + '/api/session', {
+        signal: AbortSignal.timeout(1500)
+      }).catch(() => null);
+      if (response?.status === 401) {
+        ready = true;
+        break;
+      }
       await delay(300);
     }
+    if (!ready || app.exitCode !== null) throw Error('Local preview did not become ready');
     await verify();
   } finally {
     app.kill();

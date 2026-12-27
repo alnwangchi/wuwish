@@ -1,16 +1,20 @@
 name: Storefront preview
 on:
+  pull_request:
+    branches: ['main', 'upgrade/stack-v1']
   push:
     branches: ['preview/supabase-storefront', 'upgrade/stack-v1']
 permissions:
   contents: read
 concurrency:
-  group: wuwish-preview-${{ github.ref }}
+  group: wuwish-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
         with:
@@ -20,17 +24,46 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: node --test tests/architecture.test.cjs tests/products.test.cjs
-      - run: npm run test:storefront
-      - run: npm run build
+      - name: Audit production dependencies
+        id: audit
+        if: github.event_name == 'push'
+        run: npm audit --omit=dev --audit-level=high
+      - name: Check formatting, lint, types and tests including PostgreSQL
+        id: checks
+        run: npm run check
+      - id: build
+        run: npm run build
+      - id: budget
+        run: npm run check:budget
+      - name: Test storefront and CMS in Chrome with isolated fixtures
+        id: isolated
+        run: npm run test:e2e
       - name: Test production build against Supabase
+        id: local
+        if: github.event_name == 'push'
         run: npm run test:preview
         env:
-          CHECK_BROWSER: "true"
+          CHECK_BROWSER: 'true'
       - name: Test this commit on Vercel in desktop and mobile Chrome
+        id: deployed
+        if: github.event_name == 'push'
         run: npm run test:preview
         env:
-          CHECK_VERCEL: "true"
-          CHECK_BROWSER: "true"
+          CHECK_VERCEL: 'true'
+          CHECK_BROWSER: 'true'
+      - name: Write verification summary
+        if: always()
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          ## WuWish 驗收 $GITHUB_SHA
+
+          | 檢查 | 結果 |
+          | --- | --- |
+          | 正式依賴套件稽核 | ${{ steps.audit.outcome }} |
+          | 格式、靜態檢查、型別及測試 | ${{ steps.checks.outcome }} |
+          | 正式模式建置 | ${{ steps.build.outcome }} |
+          | 首頁檔案大小及圖片預載 | ${{ steps.budget.outcome }} |
+          | 隔離前後台 Chrome 測試 | ${{ steps.isolated.outcome }} |
+          | 本機建置與 Supabase | ${{ steps.local.outcome }} |
+          | Vercel 預覽與 Supabase | ${{ steps.deployed.outcome }} |
+          EOF

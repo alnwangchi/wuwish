@@ -1,5 +1,7 @@
 # 神龍變裝
 
+升級分支請先閱讀[預覽站開發與驗收](docs/Supabase-Preview.md)和[專案架構](docs/Architecture.md)。以下 VM 與 Docker 操作適用於原 AWS 環境。
+
 ## 名詞定義
 
 ### Route Groups

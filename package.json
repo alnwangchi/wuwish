@@ -10,7 +10,14 @@
     "lint": "eslint src proxy.ts --max-warnings=0",
     "test:storefront": "node --test tests/storefront.test.cjs",
     "test:preview": "node tests/preview.cjs",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --test \"tests/*.test.cjs\"",
+    "test:db": "node --test tests/database.test.cjs",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
+    "check:budget": "node tests/budget.cjs",
+    "verify": "npm run check && npm run build && npm run check:budget",
+    "test:e2e": "node tests/preview.cjs --isolated",
+    "format:check": "prettier --check \"tests/*.cjs\" \".github/workflows/*.yml\" package.json"
   },
   "dependencies": {
     "@ant-design/cssinjs": "~2.1.2",
@@ -38,6 +45,7 @@
     "yup": "^1.7.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
     "@tailwindcss/postcss": "^4.1.0",
     "@types/lodash": "^4.17.20",
     "@types/node": "^24.0.0",
