@@ -23,7 +23,7 @@ const DetailCard: FC<DetailCardProps> = (props) => {
           loading="eager"
           fetchPriority="high"
           src={src}
-          alt={generateImgAlt('服裝租借 ', displayCategory, title, name)}
+          alt={generateImgAlt('服裝租借 ', category, title, name)}
           width={460}
           height={500}
         />

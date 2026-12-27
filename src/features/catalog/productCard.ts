@@ -1,5 +1,5 @@
 import slugify from 'slugify';
-import { enToNameMap } from '@/constants/categories';
+import { categoryTransformer } from '@/constants/categories';
 import type { ProductInfo } from '@/types/product';
 
 export const generateImgAlt = (
@@ -8,7 +8,7 @@ export const generateImgAlt = (
   title: string,
   name: string
 ): string => {
-  return `${prefix}${enToNameMap[category]}類別裡${title}所穿的${name}服裝!`;
+  return `${prefix}${categoryTransformer(category)}類別裡${title}所穿的${name}服裝!`;
 };
 
 // Category and related results retain the current route. Search uses the first listed category.

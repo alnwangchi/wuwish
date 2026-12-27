@@ -154,7 +154,8 @@ async function browserCheck(origin, isolated = false) {
       const href = await item.locator('..').getAttribute('href');
       await item.click();
       await page.waitForURL(origin + href);
-      await loaded(page, 'img[src*="/object/sign/"][width="460"]');
+      const detailImage = await loaded(page, 'img[src*="/object/sign/"][width="460"]');
+      assert.doesNotMatch(await detailImage.getAttribute('alt'), /undefined類別/);
       await page.getByRole('button', { name: '搜尋服裝', exact: true }).click();
       const input = page.locator('section.fixed input[placeholder="輸入文字 搜尋服裝"]');
       await input.fill('公主');

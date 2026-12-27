@@ -25,7 +25,7 @@ function load(name, overrides = {}) {
 const { productFormData, editDefaults, createSchema, editSchema } = load(
   'features/admin/products/productForm'
 );
-const { productCard } = load('features/catalog/productCard');
+const { productCard, generateImgAlt } = load('features/catalog/productCard');
 const { pageQuery } = load('features/catalog/queries');
 const item = {
   image_id: 'a'.repeat(32),
@@ -169,4 +169,12 @@ test('publishing products refreshes the active list, evicts old details and pres
   await refreshAfterWrite(client, 'banners');
   assert.equal(client.getQueryData(bannerOptions.queryKey), undefined);
   assert.equal(count, 2);
+});
+
+test('product image descriptions resolve single and multiple category slugs', () => {
+  assert.match(
+    generateImgAlt('服裝租借 ', 'popular-recommendations', '測試', '服裝'),
+    /熱門推薦類別/
+  );
+  assert.match(productCard(item, 'halloween').alt, /Disney • 萬聖節類別/);
 });
