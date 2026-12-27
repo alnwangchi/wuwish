@@ -14,7 +14,7 @@ env:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
         with:
@@ -51,6 +51,12 @@ jobs:
         env:
           CHECK_VERCEL: 'true'
           CHECK_BROWSER: 'true'
+      - name: Compare public sites before cutover
+        id: compare
+        if: >-
+          github.event_name == 'push' && github.ref_name == 'upgrade/stack-v1' &&
+          contains(github.event.head_commit.message, '[compare-sites]')
+        run: node tests/acceptance/compare.cjs
       - name: Write verification summary
         if: always()
         run: |
@@ -66,4 +72,5 @@ jobs:
           | 隔離前後台 Chrome 測試 | ${{ steps.isolated.outcome }} |
           | 本機建置與 Supabase | ${{ steps.local.outcome }} |
           | Vercel 預覽與 Supabase | ${{ steps.deployed.outcome }} |
+          | 切站前新舊站實測 | ${{ steps.compare.outcome }} |
           EOF
