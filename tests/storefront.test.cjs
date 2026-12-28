@@ -509,3 +509,26 @@ test('alias-only does not reset the password and email admins may only change th
   assert.equal(writes[1].data.wuwish_login, undefined);
   assert.equal(writes[1].password, changes.newPassword);
 });
+
+const inventory = compile('app/api/admin/product-stats/route');
+test('inventory is admin only and makes one aggregate request without signing images', async (t) => {
+  let granted = false;
+  const stats = { total: 2, multiple: 1, categories: { disney: 2, animals: 1 } };
+  const calls = api(t, (url, body, opts) => {
+    if (url === '/auth/v1/user') return { app_metadata: { wuwish_admin: granted } };
+    assert.equal(url, '/rest/v1/rpc/admin_product_stats');
+    assert.equal(opts.headers.get('authorization'), 'Bearer old');
+    assert.deepEqual(body, {});
+    return stats;
+  });
+  const read = (headers) =>
+    inventory.GET(request('admin/product-stats', 'GET', undefined, headers));
+  assert.equal((await read()).status, 401);
+  assert.equal((await read(cookie)).status, 403);
+  assert.equal(calls.mock.callCount(), 1);
+  granted = true;
+  const result = await read(cookie);
+  assert.deepEqual(await result.json(), stats);
+  assert.match(result.headers.get('cache-control'), /no-store/);
+  assert.equal(calls.mock.callCount(), 3);
+});

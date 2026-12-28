@@ -66,6 +66,14 @@ async function fixtures(page, origin, admin) {
         status: admin ? 200 : 401,
         json: { authenticated: admin, account: 'admin', canRename: true }
       });
+    if (endpoint === '/api/admin/product-stats')
+      return route.fulfill({
+        json: {
+          total: 4485,
+          multiple: 997,
+          categories: { cartoonsanimations: 1023, disney: 776, halloween: 485 }
+        }
+      });
     if (endpoint === '/api/images/search')
       return route.fulfill({ json: { results: [product], total_count: 1 } });
     if (endpoint === '/api/images/' + product.image_id) return route.fulfill({ json: product });
@@ -110,6 +118,54 @@ async function checkDashboard(browser, origin) {
   await page.getByText('名稱是必填欄位').waitFor();
   await page.locator('form input[type=file]').setInputFiles(file);
   await page.locator('img[src^="blob:"]').waitFor();
+  await page.getByRole('button', { name: '移除圖片' }).click();
+  assert.equal(await page.locator('img[src^="blob:"]').count(), 0);
+  await page.locator('form input[type=file]').setInputFiles(file);
+  await page.getByRole('button', { name: '查看全部 25 個分類' }).click();
+  await dialog.getByRole('searchbox').fill('動漫');
+  await dialog.getByText('1,023').first().waitFor();
+  assert.equal(await dialog.locator('tbody tr').count(), 1);
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  await page.getByRole('combobox').click();
+  await page.getByText('Disney', { exact: true }).first().click();
+  await page.keyboard.press('Escape');
+  await page.getByPlaceholder('例：孫悟空').fill('測試商品');
+  await page.getByPlaceholder('例：七龍珠').fill('測試劇名');
+  await page.getByPlaceholder('例：B2201').fill('0012');
+  let uploaded = 0;
+  await page.route(origin + '/api/images/upload', async (route) => {
+    const req = route.request();
+    const data = await new Response(req.postDataBuffer(), {
+      headers: { 'Content-Type': req.headers()['content-type'] }
+    }).formData();
+    assert.equal(data.get('number'), '0012');
+    assert.equal(data.get('category'), 'disney');
+    assert.equal(data.get('name'), '測試商品');
+    assert.ok(data.get('image').size > 0);
+    uploaded++;
+    return route.fulfill({ status: uploaded === 1 ? 500 : 200, json: {} });
+  });
+  await page.route(origin + '/api/admin/product-stats', (route) =>
+    route.fulfill({ json: { total: 4486, multiple: 997, categories: { disney: 777 } } })
+  );
+  const submit = page.getByRole('button', { name: '上傳並上架' });
+  await submit.click();
+  await page.getByText(/上傳失敗/).waitFor();
+  await page.locator('img[src^="blob:"]').waitFor();
+  await submit.click();
+  await page.getByText('「測試商品」已上架。').waitFor();
+  await page.getByText('4,486', { exact: true }).waitFor();
+  assert.equal(await page.locator('img[src^="blob:"]').count(), 0);
+  assert.equal(await page.getByPlaceholder('例：B2201').inputValue(), '0012');
+  await page.getByRole('button', { name: '清空表單' }).click();
+  assert.equal(await page.getByPlaceholder('例：B2201').inputValue(), '');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: '查看全部 25 個分類' }).click();
+  await dialog.getByRole('combobox').selectOption('low');
+  assert.equal(await dialog.locator('tbody tr').count(), 25);
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(origin + '/dashboard/banner');
   await page.locator('tr[data-row-key="banner-7"]').waitFor();
   assert.equal(await page.locator('tr[data-row-key]').count(), 7);

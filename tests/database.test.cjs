@@ -30,7 +30,8 @@ before(async () => {
   for (const file of [
     '202612250002_wuwish_catalog.sql',
     '202612250004_storefront.sql',
-    '202612280001_banner_reorder.sql'
+    '202612280001_banner_reorder.sql',
+    '202612290001_admin_product_stats.sql'
   ]) {
     await db.exec(fs.readFileSync(path.join(__dirname, '../supabase/migrations', file), 'utf8'));
   }
@@ -178,4 +179,42 @@ test('a stale bulk delete leaves every selected product available', async () => 
   await db.exec('rollback to before_delete');
   await login();
   assert.equal((await search()).results[0].image_id, image_id);
+});
+
+const stats = async () =>
+  (await db.query('select public.admin_product_stats() as stats')).rows[0].stats;
+
+for (const [role, claims] of [
+  ['anonymous', null],
+  ['ordinary', { user_metadata: { wuwish_admin: true } }],
+  ['non-boolean role', { app_metadata: { wuwish_admin: 'true' } }]
+]) {
+  test('product counts reject ' + role, async () => {
+    await login(claims);
+    await assert.rejects(stats(), { code: '42501' });
+  });
+}
+
+test('product counts deduplicate category links and follow create, edit and removal', async () => {
+  await login(admin);
+  const empty = { total: 0, multiple: 0, categories: {} };
+  assert.deepEqual(await stats(), empty);
+  await stageImage();
+  const { image_id } = await write('create', {
+    info: { name: '跨類', category: 'men-traditional-chinese,halloween,halloween' },
+    path: image
+  });
+  assert.deepEqual(await stats(), {
+    total: 1,
+    multiple: 1,
+    categories: { 'men-traditional-chinese': 1, halloween: 1 }
+  });
+  await write('update', { image_id, info: { category: 'women-traditional-chinese' } });
+  assert.deepEqual(await stats(), {
+    total: 1,
+    multiple: 0,
+    categories: { 'women-traditional-chinese': 1 }
+  });
+  await write('delete', { image_ids: [image_id] });
+  assert.deepEqual(await stats(), empty);
 });

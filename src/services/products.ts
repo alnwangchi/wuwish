@@ -1,5 +1,10 @@
 import { prepareImage } from '@/lib/prepareImage';
-import type { ProductInfo, ProductSearchResponse, QueryParams } from '@/types/product';
+import type {
+  ProductInfo,
+  ProductSearchResponse,
+  ProductStats,
+  QueryParams
+} from '@/types/product';
 
 async function images(path: string, options: RequestInit = {}) {
   const timeout = AbortSignal.timeout(30_000);
@@ -55,4 +60,10 @@ export async function createProduct(data: FormData) {
 
 export async function updateProduct(id: string, data: FormData) {
   await images('/' + encodeURIComponent(id), { method: 'PUT', body: await prepareUpload(data) });
+}
+
+export async function getProductStats(signal: AbortSignal): Promise<ProductStats> {
+  const response = await fetch('/api/admin/product-stats', { signal, cache: 'no-store' });
+  if (!response.ok) throw new Error('商品統計讀取失敗');
+  return response.json();
 }

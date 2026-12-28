@@ -16,8 +16,10 @@ export const editSchema = yup.object({
 });
 
 export const createSchema = editSchema.shape({
+  name: yup.string().trim().required('名稱是必填欄位').max(500, '名稱最多 500 字'),
+  title: yup.string().trim().required('劇名是必填欄位').max(500, '劇名最多 500 字'),
   image: yup
-    .mixed<FileList>()
+    .mixed<File[]>()
     .required('請上傳圖片')
     .test('image', '請上傳圖片', (files) => files.length > 0)
 });

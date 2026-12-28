@@ -35,3 +35,9 @@ export type QueryParams = Partial<Pick<ProductDetail, SearchField | 'business_ty
   newest?: boolean;
   is_search_bar?: boolean;
 };
+
+export interface ProductStats {
+  total: number;
+  multiple: number;
+  categories: Record<string, number>;
+}

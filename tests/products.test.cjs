@@ -178,3 +178,29 @@ test('product image descriptions resolve single and multiple category slugs', ()
   );
   assert.match(productCard(item, 'halloween').alt, /Disney • 萬聖節類別/);
 });
+
+const { atMigration, inventoryRows, percentage } = load('features/admin/products/inventory');
+test('inventory compares distinct products per category and preserves small and empty rows', () => {
+  const initial = inventoryRows(atMigration);
+  assert.equal(initial.length, 25);
+  assert.equal(
+    initial.reduce((sum, r) => sum + r.count, 0),
+    5750
+  );
+  assert.equal(initial.find((r) => r.label === '男中式傳統').count, 398);
+  assert.equal(initial[0].count, 1023);
+  assert.equal(percentage(initial.at(-1).share), '<0.1%');
+  const updated = inventoryRows({ total: 2, multiple: 1, categories: { disney: 1, halloween: 2 } });
+  assert.equal(updated[0].label, '萬聖節');
+  assert.equal(updated[0].change, 2 - 485);
+  assert.equal(percentage(updated[1].share), '50.0%');
+  assert.equal(updated[2].count, 0);
+  assert.ok(inventoryRows({ total: 0, multiple: 0, categories: {} }).every((r) => r.share === 0));
+});
+
+test('upload rejects blank fields and preserves leading zeroes in the product code', () => {
+  const values = { ...editDefaults(item), image: [new File(['a'], 'a.png')] };
+  assert.equal(createSchema.isValidSync({ ...values, title: '  ' }), false);
+  assert.equal(createSchema.isValidSync({ ...values, name: '  ' }), false);
+  assert.equal(createSchema.validateSync(values).number, '0012');
+});

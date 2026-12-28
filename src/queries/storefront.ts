@@ -1,6 +1,6 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import { getBanners } from '@/services/banners';
-import { getProduct, searchProducts } from '@/services/products';
+import { getProduct, getProductStats, searchProducts } from '@/services/products';
 import type { QueryParams } from '@/types/product';
 
 const products = ['products'] as const;
@@ -23,6 +23,14 @@ export function productOptions(id: string) {
     staleTime: 30_000
   });
 }
+
+export const productStatsOptions = queryOptions({
+  queryKey: [...products, 'admin', 'stats'],
+  queryFn: ({ signal }) => getProductStats(signal),
+  staleTime: 0,
+  gcTime: 0,
+  refetchOnWindowFocus: true
+});
 
 export const bannerOptions = queryOptions({
   queryKey: banners,
