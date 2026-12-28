@@ -120,15 +120,26 @@ async function checkDashboard(browser, origin) {
   await page.locator('img[src^="blob:"]').waitFor();
   await page.getByRole('button', { name: '移除圖片' }).click();
   assert.equal(await page.locator('img[src^="blob:"]').count(), 0);
-  await page.locator('form input[type=file]').setInputFiles(file);
+  await page.locator('form input[type=file]').setInputFiles({
+    name: path.basename(file),
+    mimeType: 'image/png',
+    buffer: require('node:fs').readFileSync(file)
+  });
   await page.getByRole('button', { name: '查看全部 25 個分類' }).click();
   await dialog.getByRole('searchbox').fill('動漫');
   await dialog.getByText('1,023').first().waitFor();
   assert.equal(await dialog.locator('tbody tr').count(), 1);
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
-  await page.getByRole('combobox').click();
-  await page.getByText('Disney', { exact: true }).first().click();
+  const category = page.locator('form').getByRole('combobox');
+  await category.click();
+  await category.fill('Disney');
+  await page
+    .locator('.ant-select-dropdown')
+    .getByText('Disney', { exact: true })
+    .filter({ visible: true })
+    .click();
+  await page.locator('form').getByText('Disney', { exact: true }).waitFor();
   await page.keyboard.press('Escape');
   await page.getByPlaceholder('例：孫悟空').fill('測試商品');
   await page.getByPlaceholder('例：七龍珠').fill('測試劇名');
