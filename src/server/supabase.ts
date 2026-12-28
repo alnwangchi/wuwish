@@ -26,14 +26,15 @@ export async function supabase<T>(
   path: string,
   body?: unknown,
   token?: string,
-  mime?: string
+  mime?: string,
+  method?: 'PUT'
 ): Promise<T> {
   const headers = new Headers({ apikey: publishable });
   if (token) headers.set('Authorization', 'Bearer ' + token);
   if (body !== undefined) headers.set('Content-Type', mime || 'application/json');
   const response = await fetch(origin + path, {
     headers,
-    method: body === undefined ? 'GET' : 'POST',
+    method: method ?? (body === undefined ? 'GET' : 'POST'),
     body: mime ? (body as Uint8Array<ArrayBuffer>) : JSON.stringify(body),
     cache: 'no-store',
     signal: AbortSignal.timeout(20000)
@@ -55,17 +56,37 @@ export function sameOrigin(req: NextRequest) {
   if (!host || source !== protocol + '//' + host) throw new ApiError(403);
 }
 
-export async function admin(req: NextRequest) {
+export type AuthUser = {
+  id: string;
+  email: string;
+  app_metadata?: { wuwish_admin?: boolean };
+  user_metadata?: { wuwish_login?: string; wuwish_version?: string };
+};
+
+export async function adminSession(req: NextRequest) {
   sameOrigin(req);
   const token = req.cookies.get(session)?.value;
   if (!token) throw new ApiError(401);
-  const user = await supabase<{ app_metadata: { wuwish_admin?: boolean } }>(
-    '/auth/v1/user',
-    undefined,
-    token
-  );
+  const user = await supabase<AuthUser>('/auth/v1/user', undefined, token);
   if (user.app_metadata?.wuwish_admin !== true) throw new ApiError(403);
-  return token;
+  // Auth has verified the JWT. Compare its login-time version with the live user
+  // to reject pre-change cookies on every CMS route, never to grant permissions.
+  const version = user.user_metadata?.wuwish_version;
+  if (version) {
+    let issued;
+    try {
+      issued = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).user_metadata
+        ?.wuwish_version;
+    } catch {
+      throw new ApiError(401);
+    }
+    if (issued !== version) throw new ApiError(401);
+  }
+  return { user, token };
+}
+
+export async function admin(req: NextRequest) {
+  return (await adminSession(req)).token;
 }
 
 export const write = (token: string, action: string, payload: unknown) =>

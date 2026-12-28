@@ -62,7 +62,10 @@ async function fixtures(page, origin, admin) {
     const endpoint = url.pathname;
     if (!endpoint.startsWith('/api/')) return route.continue();
     if (endpoint === '/api/session')
-      return route.fulfill({ status: admin ? 200 : 401, json: { authenticated: admin } });
+      return route.fulfill({
+        status: admin ? 200 : 401,
+        json: { authenticated: admin, account: 'admin', canRename: true }
+      });
     if (endpoint === '/api/images/search')
       return route.fulfill({ json: { results: [product], total_count: 1 } });
     if (endpoint === '/api/images/' + product.image_id) return route.fulfill({ json: product });
@@ -117,12 +120,59 @@ async function checkDashboard(browser, origin) {
   await page.close();
 }
 
+async function checkAccount(browser, origin) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(15000);
+  const { writes } = await fixtures(page, origin, true);
+  const submitted = [];
+  await page.route(origin + '/api/session', (route) => {
+    if (route.request().method() !== 'PUT') return route.fallback();
+    submitted.push(route.request().postDataJSON());
+    return route.fulfill({
+      status: submitted.length === 1 ? 403 : 200,
+      json: { authenticated: false }
+    });
+  });
+  await page.goto(origin + '/dashboard/list');
+  await page.getByRole('button', { name: '帳號設定' }).click();
+  const modal = page.getByRole('dialog');
+  const account = modal.locator('#account');
+  assert.equal(await account.inputValue(), 'admin');
+  await account.fill('new_store');
+  await modal.locator('#currentPassword').fill('old fixture');
+  await modal.locator('#newPassword').fill('new fixture pass');
+  await modal.locator('#confirmation').fill('different');
+  const save = modal.getByRole('button', { name: '儲存並重新登入' });
+  await save.click();
+  await modal.getByText('兩次輸入的新密碼不一致。').waitFor();
+  assert.equal(submitted.length, 0);
+  await modal.locator('#confirmation').fill('new fixture pass');
+  await save.click();
+  await modal.getByText(/目前密碼不正確/).waitFor();
+  assert.deepEqual(submitted[0], {
+    account: 'new_store',
+    currentPassword: 'old fixture',
+    newPassword: 'new fixture pass'
+  });
+  await modal.locator('#currentPassword').fill('correct fixture');
+  await save.click();
+  await page.waitForURL(origin + '/login?updated=1');
+  await page.getByText('帳號設定已更新，請重新登入。').waitFor();
+  assert.equal(submitted.length, 2);
+  assert.deepEqual(writes, []);
+  await page.close();
+  console.log('CMS account settings OK: validation, failed reauth, update and re-login prompt');
+}
+
 async function browserCheck(origin, isolated = false) {
   if (isolated && new URL(origin).hostname !== '127.0.0.1')
     throw Error('Fixtures require loopback');
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
-    if (isolated) await checkDashboard(browser, origin);
+    if (isolated) {
+      await checkDashboard(browser, origin);
+      await checkAccount(browser, origin);
+    }
     for (const width of [1440, 390]) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       page.setDefaultTimeout(15000);

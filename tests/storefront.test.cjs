@@ -124,6 +124,7 @@ test('all unauthenticated mutations and legacy account cookies fail closed', asy
     [products, 'DELETE', 'images/' + id],
     [banners, 'PUT', 'banners'],
     [banners, 'POST', 'banners'],
+    [session, 'PUT', 'session'],
     [session, 'GET', 'session']
   ]) {
     assert.equal(
@@ -268,7 +269,7 @@ test('a successful login keeps the session token out of the response body', asyn
     return {
       access_token: 'mock-token',
       expires_in: 3600,
-      user: { app_metadata: { wuwish_admin: true } }
+      user: { email: 'admin@example.org', app_metadata: { wuwish_admin: true } }
     };
   });
   const res = await session.POST(
@@ -338,12 +339,16 @@ test('the original username authenticates via Supabase and requires a trusted ad
     return {
       access_token: 'mock-token',
       expires_in: 3600,
-      user: { app_metadata: { wuwish_admin: granted }, user_metadata: { wuwish_admin: true } }
+      user: {
+        email: 'admin@wuwish.invalid',
+        app_metadata: { wuwish_admin: granted },
+        user_metadata: { wuwish_admin: true }
+      }
     };
   });
   const login = (account) =>
     session.POST(request('session', 'POST', JSON.stringify({ account, password: 'fixture' })));
-  assert.equal((await login('unknown')).status, 401);
+  assert.equal((await login('invalid name')).status, 401);
   assert.equal(calls.mock.callCount(), 0);
   const denied = await login('admin');
   assert.equal(denied.status, 403);
@@ -364,4 +369,143 @@ test('only a same-origin logout clears the dashboard cookie', async () => {
   const ok = await session.DELETE(request('session', 'DELETE'));
   assert.equal(ok.status, 200);
   assert.match(ok.headers.get('set-cookie'), /wuwish_session=;.*1970/);
+});
+
+const adminUser = () => ({
+  id: 'store',
+  email: 'admin@wuwish.invalid',
+  app_metadata: { wuwish_admin: true },
+  user_metadata: {}
+});
+const cookie = { cookie: 'wuwish_session=old' };
+const changes = {
+  account: 'New_shop.1',
+  currentPassword: 'fixture',
+  newPassword: 'another fixture!'
+};
+const update = (fields = {}, headers = {}) =>
+  session.PUT(
+    request('session', 'PUT', JSON.stringify({ ...changes, ...fields }), { ...cookie, ...headers })
+  );
+
+test('self-service changes require same origin, a trusted role, and valid input', async (t) => {
+  const user = adminUser();
+  const calls = api(t, (path, body, opts) => {
+    assert.equal(opts.method, 'GET');
+    return user;
+  });
+  assert.equal((await update({}, { origin: 'https://other.org' })).status, 403);
+  assert.equal(calls.mock.callCount(), 0);
+  for (const input of [
+    { currentPassword: '' },
+    { newPassword: 'short' },
+    { newPassword: '密'.repeat(25) },
+    { account: 'admin', newPassword: '' },
+    { account: 'other@mail.test' },
+    { account: 'x y' },
+    { account: null },
+    { currentPassword: 'another fixture!', newPassword: 'another fixture!' }
+  ])
+    assert.equal((await update(input)).status, 400);
+  user.app_metadata.wuwish_admin = false;
+  user.user_metadata.wuwish_admin = true;
+  assert.equal((await update()).status, 403);
+});
+
+test('wrong current password, mismatched identity or revoked role never updates Auth', async (t) => {
+  const user = adminUser();
+  let reauth;
+  const calls = api(t, (path, body, opts) => {
+    if (opts.method === 'GET') return user;
+    assert.equal(path, '/auth/v1/token');
+    if (!reauth) throw new backend.ApiError(400);
+    return { access_token: 'fresh', user: reauth };
+  });
+  assert.equal((await update()).status, 403);
+  reauth = { ...user, id: 'different' };
+  assert.equal((await update()).status, 401);
+  reauth = { ...user, app_metadata: {} };
+  assert.equal((await update()).status, 403);
+  assert.equal(calls.mock.callCount(), 6);
+});
+
+test('renaming and changing password update the same identity and invalidate old CMS cookies', async (t) => {
+  const user = adminUser();
+  let password = 'fixture';
+  let writes = 0;
+  api(t, (path, body, opts) => {
+    if (path === '/auth/v1/token') {
+      if (body.password !== password) throw new backend.ApiError(400);
+      assert.equal(body.email, user.email);
+      const claims = Buffer.from(JSON.stringify({ user_metadata: user.user_metadata })).toString(
+        'base64url'
+      );
+      return { access_token: 'test.' + claims + '.signed', expires_in: 3600, user };
+    }
+    assert.equal(path, '/auth/v1/user');
+    if (opts.method === 'PUT') {
+      assert.match(opts.headers.get('authorization'), /^Bearer test\./);
+      assert.deepEqual(Object.keys(body).sort(), ['current_password', 'data', 'password']);
+      assert.equal(body.current_password, password);
+      assert.equal(body.password, changes.newPassword);
+      assert.deepEqual(Object.keys(body.data).sort(), ['wuwish_login', 'wuwish_version']);
+      password = body.password;
+      user.user_metadata = body.data;
+      writes++;
+    }
+    return user;
+  });
+  const login = (account, password) =>
+    session.POST(request('session', 'POST', JSON.stringify({ account, password })));
+  const get = (headers) => session.GET(request('session', 'GET', undefined, headers));
+  const previous = {
+    cookie: (await login('admin', password)).headers.get('set-cookie').split(';')[0]
+  };
+  assert.deepEqual(await (await get(previous)).json(), {
+    authenticated: true,
+    account: 'admin',
+    canRename: true
+  });
+  const response = await update({
+    id: 'other',
+    email: 'other@example.org',
+    app_metadata: { wuwish_admin: false }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { authenticated: false });
+  assert.match(response.headers.get('set-cookie'), /wuwish_session=;.*1970/);
+  assert.equal(writes, 1);
+  assert.equal((await get(previous)).status, 401);
+  assert.equal(
+    (await products.DELETE(request('images/' + id, 'DELETE', undefined, previous))).status,
+    401
+  );
+  assert.equal((await login('admin', password)).status, 401);
+  assert.equal((await login('ADMIN@wuwish.invalid', password)).status, 401);
+  assert.equal((await login(changes.account, 'fixture')).headers.get('set-cookie'), null);
+  const success = await login(changes.account, password);
+  assert.equal(success.status, 200);
+  const next = { cookie: success.headers.get('set-cookie').split(';')[0] };
+  assert.equal((await (await get(next)).json()).account, changes.account);
+});
+
+test('alias-only does not reset the password and email admins may only change their password', async (t) => {
+  const user = adminUser();
+  const writes = [];
+  api(t, (path, body, opts) => {
+    if (path === '/auth/v1/token') return { access_token: 'fresh', user };
+    if (opts.method === 'PUT') {
+      writes.push(body);
+      return { ...user, user_metadata: body.data };
+    }
+    return user;
+  });
+  assert.equal((await update({ newPassword: '' })).status, 200);
+  assert.deepEqual(Object.keys(writes[0]), ['data']);
+  assert.equal(writes[0].data.wuwish_login, changes.account);
+  user.email = 'staff@example.org';
+  assert.equal((await update()).status, 400);
+  assert.equal((await update({ account: user.email })).status, 200);
+  assert.equal(writes[1].data.wuwish_login, undefined);
+  assert.equal(writes[1].password, changes.newPassword);
 });

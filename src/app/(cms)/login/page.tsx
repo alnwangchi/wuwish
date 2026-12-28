@@ -4,7 +4,7 @@ import { message } from 'antd';
 import { useForm, SubmitHandler, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { signIn } from '@/services/session';
 import InputField from '@/components/InputField';
 import Button from '@/components/Button';
@@ -23,6 +23,7 @@ type FormValues = {
 
 const Login = () => {
   const router = useRouter();
+  const updated = useSearchParams().get('updated') === '1';
   const { handleSubmit, control } = useForm({
     resolver: yupResolver(loginSchema)
   });
@@ -36,7 +37,16 @@ const Login = () => {
   };
   return (
     <div className="container mx-auto flex	justify-center p-4">
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="flex w-full max-w-sm flex-col rounded-xl bg-white p-6"
+      >
+        <h1 className="mb-5 text-xl font-bold text-slate-900">管理員登入</h1>
+        {updated && (
+          <p role="status" className="mb-4 rounded bg-green-50 p-3 text-green-900">
+            帳號設定已更新，請重新登入。
+          </p>
+        )}
         <Controller
           control={control}
           name="account"
@@ -48,7 +58,7 @@ const Login = () => {
           name="password"
           render={(props) => <InputField required label="密碼" {...props} type="password" />}
         />
-        <Button text="提交" />
+        <Button text="登入" />
       </form>
     </div>
   );

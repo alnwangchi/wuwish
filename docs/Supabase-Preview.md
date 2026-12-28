@@ -44,6 +44,15 @@ Vercel 與 Actions 分別啟動。線上驗收會等待預覽站回傳的 `X-WuW
 | 介面圖示、背景、社群圖片 | wuwish-site | 公開網站素材，共 36 個物件 |
 | 商品編輯與輪播排序 | catalog_write | Supabase Auth 驗證與網站管理員權限 |
 
-網站只使用 Supabase publishable key。不要把 service role 或測試端點密鑰加入網站。後台沿用舊帳號名稱，伺服器將它對應至專用的 Supabase Auth 身分。密碼由 Auth 驗證，舊密碼不會遷移。原先的電子郵件登入方式仍適用於已授權的帳號。管理員必須由可信任的管理端設定 `app_metadata.wuwish_admin` 為布林值 `true`。請保持公開註冊關閉。內部帳號不收信，忘記密碼時由專案管理員透過 Auth 重設。登入後以 HttpOnly Cookie 維持工作階段，登出會清除本機 Cookie。一般登入、自訂 user_metadata 或舊版 Cookie 都沒有寫入權限。
+網站只使用 Supabase publishable key。不要把 service role 或測試端點密鑰加入網站。店家登入名稱預設沿用舊帳號，伺服器將它對應至專用的 Supabase Auth 身分。密碼由 Auth 驗證，舊密碼不會遷移。原先的電子郵件登入方式仍適用於已授權的帳號。管理員必須由可信任的管理端設定 `app_metadata.wuwish_admin` 為布林值 `true`。請保持公開註冊關閉。內部帳號不收信，忘記密碼時由專案管理員透過 Auth 重設。登入後以 HttpOnly Cookie 維持工作階段，登出會清除本機 Cookie。一般登入、自訂 user_metadata 或舊版 Cookie 都沒有寫入權限。
 
 圖片以新路徑上傳，商品下架保留原始物件。對應資料庫寫入失敗時可能留下未引用的新物件，清理前須比對關聯並保留匯入備份。每張圖片送往 API 的上限為 4 MiB。SVG、BMP 及超限的靜態圖片會嘗試在瀏覽器轉換，超限 GIF 不會自動壓縮。
+
+
+## 管理員帳號設定
+
+登入後在「登出」旁開啟「帳號設定」。輸入目前密碼，可改登入名稱、密碼或兩者。只改帳號時，兩個新密碼欄留空。儲存後所有裝置須重新登入後台。店家帳號名稱區分大小寫，限 3～32 個英文字母、數字、點、底線或連字號。新密碼至少 12 個字元，最多 72 個 UTF-8 位元組。
+
+登入名稱只適用於店家的網站後台。原 Supabase Auth 使用者 ID、內部電子郵件及管理員權限維持不變。其他已授權的電子郵件帳號只能改自己的密碼。忘記店家登入名稱時，專案管理員可在該使用者的 user_metadata 查看 wuwish_login。若從未設定，使用原登入名稱。
+
+伺服器會重新驗證目前密碼及管理員身分，再用該使用者的權杖向 Auth 一次更新。wuwish_version 用來拒絕變更前的後台 Cookie，權限仍由 app_metadata 判斷。這個檢查只適用於網站後台 API。不要用正式帳密跑變更測試。

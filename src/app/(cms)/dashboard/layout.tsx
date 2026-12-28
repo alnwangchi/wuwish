@@ -1,4 +1,5 @@
 'use client';
+import AccountSettings from '@/features/admin/AccountSettings';
 import useAuthenticate from '@/hooks/useAuthenticate';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -14,10 +15,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (!allowed) return <Spin size="large" />;
   return (
     <>
-      <div className="container flex justify-end py-2">
+      <div className="container flex justify-end gap-2 py-3">
+        <AccountSettings profile={allowed} />
         <button
           type="button"
-          className="rounded border px-4 py-1 hover:bg-gray-100"
+          className="rounded border border-slate-400 px-4 py-1 text-white hover:bg-slate-700"
           onClick={async () => {
             try {
               await signOut();

@@ -3,11 +3,10 @@ import StorefrontProvider from '@/components/StorefrontProvider';
 import Footer from '@/components/Footer';
 import Header from '@/components/Header';
 import { AntdRegistry } from '@ant-design/nextjs-registry';
-import Analytics from '@/ga/Analytics';
+import StorefrontScripts from '@/components/StorefrontScripts';
 import type { Metadata } from 'next';
 import './form.css';
 import './globals.css';
-import { Twak } from '@/twak/script';
 
 export const metadata: Metadata = {
   icons: {
@@ -52,12 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <head>
         <link rel="preconnect" href="https://fxxayzfxciqugemtwepo.supabase.co" />
-        {process.env.WUWISH_LIVE === 'true' && (
-          <>
-            <Analytics />
-            <Twak />
-          </>
-        )}
+        {process.env.WUWISH_LIVE === 'true' && <StorefrontScripts />}
       </head>
       <body>
         <AntdRegistry>

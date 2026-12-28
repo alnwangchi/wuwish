@@ -1,13 +1,14 @@
 import { readJson } from '@/server/requestBody';
 import { NextRequest } from 'next/server';
-import { admin, ApiError, fail, json, sameOrigin, session, supabase } from '@/server/supabase';
+import { changeCredentials, profile, signInAdmin } from '@/server/adminAccount';
+import { adminSession, ApiError, fail, json, sameOrigin, session } from '@/server/supabase';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
-    await admin(req);
-    return json({ authenticated: true });
+    const { user } = await adminSession(req);
+    return json({ authenticated: true, ...profile(user) });
   } catch (err) {
     return fail(err);
   }
@@ -29,16 +30,7 @@ export async function POST(req: NextRequest) {
       password.length > 4096
     )
       throw new ApiError(400);
-    // The legacy username is only an alias. Supabase verifies the password and role.
-    const login = account.trim();
-    const email = login === 'admin' ? 'admin@wuwish.invalid' : login;
-    if (!email.includes('@')) throw new ApiError(401);
-    const data = await supabase<{
-      access_token: string;
-      expires_in: number;
-      user: { app_metadata: { wuwish_admin?: boolean } };
-    }>('/auth/v1/token?grant_type=password', { email, password });
-    if (data.user.app_metadata?.wuwish_admin !== true) throw new ApiError(403);
+    const data = await signInAdmin(account.trim(), password);
     const response = json({ authenticated: true });
     response.cookies.set(session, data.access_token, {
       httpOnly: true,
@@ -47,6 +39,34 @@ export async function POST(req: NextRequest) {
       maxAge: data.expires_in,
       path: '/'
     });
+    return response;
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function PUT(req: NextRequest) {
+  try {
+    const { user } = await adminSession(req);
+    const body = await readJson(req);
+    if (
+      !body ||
+      typeof body !== 'object' ||
+      !('account' in body) ||
+      typeof body.account !== 'string' ||
+      !('currentPassword' in body) ||
+      typeof body.currentPassword !== 'string' ||
+      !('newPassword' in body) ||
+      typeof body.newPassword !== 'string'
+    )
+      throw new ApiError(400);
+    await changeCredentials(user, {
+      account: body.account.trim(),
+      currentPassword: body.currentPassword,
+      newPassword: body.newPassword
+    });
+    const response = json({ authenticated: false });
+    response.cookies.delete(session);
     return response;
   } catch (err) {
     return fail(err);
