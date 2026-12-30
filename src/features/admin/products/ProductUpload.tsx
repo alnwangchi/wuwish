@@ -71,7 +71,7 @@ export default function ProductUpload() {
           <form noValidate onSubmit={handleSubmit(submit, () => setNotice(undefined))}>
             <fieldset disabled={isSubmitting} className="min-w-0 space-y-4">
               <UploadImage disabled={isSubmitting} />
-              <ProductFormFields depotLabel="庫位" upload />
+              <ProductFormFields />
               <label className="flex items-center gap-2 text-sm text-slate-600">
                 <input
                   type="checkbox"

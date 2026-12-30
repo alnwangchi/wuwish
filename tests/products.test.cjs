@@ -77,6 +77,25 @@ test('metadata edits preserve leading zeroes, multiselect order and omitted fiel
     depot: ''
   });
 });
+test('legacy edits preserve omitted fields, empty titles and original images', () => {
+  const original = editDefaults({
+    ...item,
+    info: { ...item.info, category: 'disney, disney,halloween', title: '', depot: 'A1' }
+  });
+  assert.deepEqual(original.category, ['disney', 'halloween']);
+  assert.ok(editSchema.isValidSync(original, { context: { titleRequired: false } }));
+  assert.ok(!editSchema.isValidSync(original));
+  assert.ok(!editSchema.isValidSync({ ...editDefaults(item), name: '   ' }));
+  const metadata = productFormData({ ...original, depot: '' }, undefined, original);
+  assert.deepEqual(Object.fromEntries(metadata), { business_type: 'rent', depot: '' });
+  const image = new File(['png'], 'new.png');
+  const replaced = productFormData(original, image, original);
+  assert.deepEqual([...replaced.keys()], ['business_type', 'image']);
+  assert.equal(replaced.get('image').name, 'new.png');
+  const changed = productFormData({ ...original, category: ['disney'] }, undefined, original);
+  assert.equal(changed.get('category'), 'disney');
+});
+
 test('image is mandatory on upload and optional on edit, both limit categories to four', () => {
   const values = editDefaults(item);
   const image = new File(['png'], 'test.png');

@@ -23,6 +23,9 @@ async function checkLayout(page) {
     [1440, 1080, 24, 5]
   ]) {
     await page.setViewportSize({ width: viewport, height: 900 });
+    const logo = page.locator('img[src*="/wuwish-site/main_logo.png"]').last();
+    const width = await logo.evaluate((img) => img.getBoundingClientRect().width);
+    assert.equal(width, Math.min(678, container - 2 * padding) / 2, 'Footer logo at ' + viewport);
     const actual = await grid.evaluate((el) => {
       const style = getComputedStyle(el);
       return [
@@ -34,6 +37,23 @@ async function checkLayout(page) {
     assert.deepEqual(actual, [container, padding, columns], 'Homepage layout at ' + viewport);
   }
   console.log('Layout OK: 390, 640, 768, 1024, 1440');
+}
+
+async function checkPagination(page) {
+  const items = page.locator('.ant-pagination-item');
+  await items.last().waitFor();
+  assert.equal(await items.count(), 7);
+  const second = page.locator('.ant-pagination-item-2');
+  await second.hover();
+  assert.ok(
+    await items.evaluateAll((nodes) =>
+      nodes.every((node) => getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)')
+    ),
+    'Page buttons stay transparent, including active and hovered numbers'
+  );
+  await second.click();
+  await page.waitForURL((url) => url.searchParams.get('page') === '2');
+  await page.locator('.ant-pagination-item-2.ant-pagination-item-active').waitFor();
 }
 
 // Isolated Chrome tests allow only the local build. Never forward fixtures or writes.
@@ -75,7 +95,7 @@ async function fixtures(page, origin, admin) {
         }
       });
     if (endpoint === '/api/images/search')
-      return route.fulfill({ json: { results: [product], total_count: 1 } });
+      return route.fulfill({ json: { results: [product], total_count: admin ? 1 : 175 } });
     if (endpoint === '/api/images/' + product.image_id) return route.fulfill({ json: product });
     if (endpoint === '/api/banners')
       return route.fulfill({
@@ -94,25 +114,92 @@ async function checkDashboard(browser, origin) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.setDefaultTimeout(15000);
   const { writes, product } = await fixtures(page, origin, true);
+  product.info.number = '0012';
+  product.info.title = '';
+  product.info.category = 'disney,disney';
+  const updates = [];
+  await page.route(origin + '/api/images/' + product.image_id, async (route) => {
+    const req = route.request();
+    if (req.method() !== 'PUT') return route.fallback();
+    const data = await new Response(req.postDataBuffer(), {
+      headers: { 'Content-Type': req.headers()['content-type'] }
+    }).formData();
+    updates.push(data);
+    if (updates.length === 2) return route.fulfill({ status: 500, json: {} });
+    if (data.has('name')) product.info.name = data.get('name');
+    if (data.has('image')) product.image_path += '&version=' + updates.length;
+    return route.fulfill({ json: {} });
+  });
   await page.goto(origin + '/dashboard/list');
-  await page.getByRole('button', { name: /編\s*輯/ }).click();
+  const edit = page.getByRole('button', { name: /編\s*輯/ });
   const dialog = page.getByRole('dialog');
-  await dialog.waitFor();
-  const name = dialog.getByPlaceholder('孫悟空');
-  assert.equal(await name.inputValue(), product.info.name);
-  await name.fill('測試修改');
-  await dialog.getByText('表單狀態：已變更', { exact: false }).waitFor();
+  const name = dialog.getByLabel('商品名稱');
+  const save = dialog.getByRole('button', { name: '儲存變更' });
   const file = path.join(__dirname, '../src/assets/img/ball_icon.png');
-  await dialog.locator('input[type=file]').setInputFiles(file);
   const preview = dialog.locator('img[src^="blob:"]');
-  await preview.waitFor();
+  const dropZone = dialog.locator('label[for="product-image"]').last();
+  async function chooseImage() {
+    const chooser = page.waitForEvent('filechooser');
+    await dropZone.click();
+    await (await chooser).setFiles(file);
+    await preview.evaluate((el) => el.decode());
+  }
+  await edit.click();
+  assert.equal(await name.inputValue(), product.info.name);
+  assert.ok(await save.isDisabled());
+  await name.fill('放棄修改');
+  await chooseImage();
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
-  await page.getByRole('button', { name: /編\s*輯/ }).click();
-  await dialog.waitFor();
+  await edit.click();
   assert.equal(await name.inputValue(), product.info.name);
   assert.equal(await preview.count(), 0);
-  await dialog.getByText('表單狀態：未變更', { exact: false }).waitFor();
+  assert.ok(await save.isDisabled());
+  await name.fill('測試修改');
+  await save.click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.deepEqual(Object.fromEntries(updates[0]), { name: '測試修改', business_type: 'rent' });
+
+  await page.setViewportSize({ width: 768, height: 900 });
+  await edit.click();
+  assert.equal(await name.inputValue(), '測試修改');
+  assert.equal(await dialog.getByLabel('編號').inputValue(), '0012');
+  await chooseImage();
+  await dialog.getByRole('button', { name: '還原原圖' }).click();
+  assert.equal(await preview.count(), 0);
+  assert.ok(await save.isDisabled());
+  await chooseImage();
+  await save.click();
+  await dialog.getByText(/儲存失敗/).waitFor();
+  await preview.waitFor();
+  await save.click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(updates.length, 3);
+  assert.equal(updates[2].get('image').name, path.basename(file));
+  assert.deepEqual([...updates[2].keys()], ['business_type', 'image']);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await edit.click();
+  assert.equal(await dialog.getByAltText('目前商品圖片').getAttribute('src'), product.image_path);
+  assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  const dataTransfer = await page.evaluateHandle(
+    (base64) => {
+      const transfer = new DataTransfer();
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      transfer.items.add(new File([bytes], 'dropped.png', { type: 'image/png' }));
+      return transfer;
+    },
+    require('node:fs').readFileSync(file, 'base64')
+  );
+  await dropZone.dispatchEvent('dragover', { dataTransfer });
+  await dropZone.dispatchEvent('drop', { dataTransfer });
+  await dataTransfer.dispose();
+  await preview.evaluate((el) => el.decode());
+  await save.click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(updates.length, 4);
+  assert.equal(updates[3].get('image').name, 'dropped.png');
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(origin + '/dashboard/upload');
   await page.locator('form button[type=submit]').click();
   await page.getByText('名稱是必填欄位').waitFor();
@@ -268,6 +355,7 @@ async function browserCheck(origin, isolated = false) {
       }
       await page.goto(origin + '/product-rent/disney');
       const item = await loaded(page, card);
+      if (isolated) await checkPagination(page);
       const href = await item.locator('..').getAttribute('href');
       await item.click();
       await page.waitForURL(origin + href);
@@ -286,6 +374,7 @@ async function browserCheck(origin, isolated = false) {
       );
       await page.getByRole('button', { name: '搜尋服裝', exact: true }).waitFor();
       await loaded(page, card);
+      if (isolated) await checkPagination(page);
       await page.goto(origin + '/dashboard/list');
       await page.waitForURL(origin + '/login');
       await page.locator('form input[type="password"]').waitFor();
