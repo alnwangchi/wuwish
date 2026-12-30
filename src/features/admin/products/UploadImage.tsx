@@ -4,16 +4,22 @@ import { useController, useFormContext } from 'react-hook-form';
 import { FiUploadCloud, FiTrash2, FiRefreshCw } from 'react-icons/fi';
 import { useImagePreview } from '@/hooks/useImagePreview';
 import { imageFormats } from './ProductFormFields';
-import type { CreateValues } from './productForm';
+import type { ProductFields } from './productForm';
 
-export default function UploadImage({ disabled }: { disabled: boolean }) {
+export default function UploadImage({
+  disabled,
+  originalImage
+}: {
+  disabled: boolean;
+  originalImage?: string;
+}) {
   const {
     control,
     setValue,
     resetField,
     setError,
     formState: { errors }
-  } = useFormContext<CreateValues>();
+  } = useFormContext<ProductFields>();
   const { field } = useController({ control, name: 'image' });
   const file = field.value?.[0];
   const { preview, show, clear } = useImagePreview();
@@ -45,17 +51,17 @@ export default function UploadImage({ disabled }: { disabled: boolean }) {
     <div>
       <div className="mb-2 flex items-center justify-between text-sm font-semibold">
         <label htmlFor="product-image">
-          商品圖片 <span className="text-red-600">*</span>
+          商品圖片 {!originalImage && <span className="text-red-600">*</span>}
         </label>
-        {file && (
+        {(file || (originalImage && errors.image)) && (
           <button
             type="button"
             disabled={disabled}
             onClick={remove}
             className="flex items-center gap-1 text-xs text-red-700 hover:underline"
           >
-            <FiTrash2 />
-            移除圖片
+            {originalImage ? <FiRefreshCw /> : <FiTrash2 />}
+            {originalImage ? '還原原圖' : '移除圖片'}
           </button>
         )}
       </div>
@@ -106,6 +112,22 @@ export default function UploadImage({ disabled }: { disabled: boolean }) {
                 <FiRefreshCw />
                 更換圖片
               </span>
+            </div>
+          </div>
+        ) : originalImage ? (
+          <div className="pointer-events-none flex w-full min-w-0 items-center gap-4 text-left">
+            <img
+              src={originalImage}
+              alt="目前商品圖片"
+              className="h-32 w-2/5 rounded-lg bg-white object-contain"
+            />
+            <div className="min-w-0 flex-1">
+              <span className="flex items-center gap-2 text-sm font-semibold text-blue-700">
+                <FiRefreshCw aria-hidden="true" />
+                點選更換圖片
+              </span>
+              <p className="mt-1 text-sm">或拖曳圖片到這裡</p>
+              <p className="mt-2 text-xs text-slate-500">未選新圖時會保留原圖</p>
             </div>
           </div>
         ) : (

@@ -1,16 +1,15 @@
-/* eslint-disable @next/next/no-img-element */
 import { useQueryClient } from '@tanstack/react-query';
 import { refreshAfterWrite } from '@/queries/storefront';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { message, Modal } from 'antd';
-import Image from 'next/image';
 import { useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
-import { useImagePreview } from '@/hooks/useImagePreview';
+import { FiEdit3, FiSave } from 'react-icons/fi';
 import { updateProduct } from '@/services/products';
-import { BusinessType, type ProductInfo } from '@/types/product';
+import type { ProductInfo } from '@/types/product';
 import { editDefaults, editSchema, productFormData, type ProductFields } from './productForm';
-import ProductFormFields, { imageFormats } from './ProductFormFields';
+import ProductFormFields from './ProductFormFields';
+import UploadImage from './UploadImage';
 
 interface EditModalProps {
   product: ProductInfo;
@@ -20,83 +19,84 @@ interface EditModalProps {
 
 export default function EditModal({ product, onClose, onSaved }: EditModalProps) {
   const client = useQueryClient();
-  const form = useForm({ resolver: yupResolver(editSchema), defaultValues: editDefaults(product) });
+  const original = editDefaults(product);
+  const titleRequired = Boolean(original.title.trim());
+  const form = useForm({
+    resolver: yupResolver(editSchema),
+    context: { titleRequired },
+    defaultValues: original
+  });
   const {
-    register,
     handleSubmit,
-    formState: { isDirty, isSubmitting }
+    formState: { isDirty, isSubmitting, errors }
   } = form;
-  const [file, setFile] = useState<File>();
-  const { preview, show } = useImagePreview();
-  const changed = isDirty || Boolean(file);
+  const [notice, setNotice] = useState('');
 
   async function submit(values: ProductFields) {
+    if (!isDirty || isSubmitting || errors.image) return;
+    setNotice('');
     try {
-      await updateProduct(product.image_id, productFormData(values, file));
-      await refreshAfterWrite(client, 'products');
-      message.success('產品更新成功');
-      onSaved();
-    } catch {
-      message.error('更新產品失敗，請重試');
+      await updateProduct(product.image_id, productFormData(values, values.image?.[0], original));
+    } catch (error) {
+      setNotice(
+        error instanceof Error && error.name === 'TimeoutError'
+          ? '連線逾時，請先檢查商品列表再重試。'
+          : '儲存失敗，請確認登入狀態、圖片和商品資料後再試。'
+      );
+      return;
     }
+    await refreshAfterWrite(client, 'products');
+    message.success('商品更新成功');
+    onSaved();
   }
 
   return (
     <Modal
       open
-      onOk={handleSubmit(submit)}
+      width={680}
+      centered
+      footer={null}
+      mask={{ closable: false }}
+      closable={!isSubmitting}
+      keyboard={!isSubmitting}
       onCancel={onClose}
-      confirmLoading={isSubmitting}
-      okButtonProps={{ className: changed ? 'bg-blue-900' : '', disabled: !changed }}
-      okText={changed ? '更新' : '沒有變更'}
+      title={
+        <span className="flex items-center gap-2 text-xl font-bold text-slate-900">
+          <FiEdit3 className="text-blue-700" aria-hidden="true" />
+          編輯商品
+        </span>
+      }
     >
-      <div className="flex gap-3">
-        <FormProvider {...form}>
-          <form className="flex w-3/6 flex-col">
-            <div className="mb-4 flex flex-col">
-              <p className="labelText-required labelText">商業類型（business type）</p>
-              <div className="flex gap-4 py-2">
-                <label>
-                  <input
-                    disabled
-                    type="radio"
-                    value={BusinessType.Rent}
-                    {...register('business_type')}
-                  />
-                  <span className="pl-2">租借</span>
-                </label>
-              </div>
+      <FormProvider {...form}>
+        <form noValidate onSubmit={handleSubmit(submit)} className="mt-5 text-slate-900">
+          <fieldset disabled={isSubmitting} className="min-w-0 space-y-4">
+            <UploadImage disabled={isSubmitting} originalImage={product.image_path} />
+            <ProductFormFields titleRequired={titleRequired} />
+            {notice && (
+              <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+                {notice}
+              </p>
+            )}
+            <div className="flex items-center gap-3 border-t border-slate-100 pt-4">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold hover:bg-slate-50"
+              >
+                取消
+              </button>
+              <button
+                type="submit"
+                disabled={!isDirty || isSubmitting || Boolean(errors.image)}
+                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+              >
+                <FiSave aria-hidden="true" />
+                {isSubmitting ? '儲存中…' : '儲存變更'}
+              </button>
             </div>
-            <ProductFormFields depotLabel="庫位" />
-            <div className="mb-4">
-              <label className="labelText-required labelText">上傳圖片</label>
-              <input
-                type="file"
-                accept={imageFormats}
-                className="text-white"
-                onChange={(event) => {
-                  const next = event.target.files?.[0];
-                  if (!next) return message.error('預覽圖片失敗!');
-                  setFile(next);
-                  show(next);
-                }}
-              />
-            </div>
-          </form>
-        </FormProvider>
-        <div className="f-center grow">
-          {preview ? (
-            <img src={preview} alt="image" />
-          ) : (
-            <Image width={500} height={500} unoptimized src={product.image_path} alt="imageUrl" />
-          )}
-        </div>
-      </div>
-      <div className="mt-2 text-sm text-gray-500">
-        表單狀態：{changed ? '已變更' : '未變更'}
-        {isDirty && <span> | 表單欄位已變更</span>}
-        {file && <span> | 圖片已變更</span>}
-      </div>
+          </fieldset>
+        </form>
+      </FormProvider>
     </Modal>
   );
 }

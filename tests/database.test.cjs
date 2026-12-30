@@ -69,11 +69,11 @@ async function search(filter = {}) {
   return result.rows[0].result;
 }
 
-async function stageImage() {
+async function stageImage(file = image) {
   await db.query(
     `insert into storage.objects values
     ('wuwish-rent-import',$1,'{"mimetype":"image/png","size":100}')`,
-    [image]
+    [file]
   );
 }
 
@@ -133,6 +133,27 @@ test('admin product lifecycle updates public search, category links and media vi
   await login();
   assert.equal((await search()).total_count, 0);
   assert.equal(await visible(), 0);
+});
+
+test('legacy product edits preserve metadata across text-only and image-only saves', async () => {
+  await login(admin);
+  await stageImage();
+  const info = { name: '原名稱', title: '', number: '0012', category: 'disney,disney' };
+  const { image_id } = await write('create', { info, path: image });
+  await write('update', { image_id, info: { name: '新名稱' } });
+  const edited = (await search()).results[0];
+  assert.equal(edited.image_path, image);
+  assert.equal(edited.info.name, '新名稱');
+  assert.equal(edited.info.number, '0012');
+  assert.equal(edited.info.category, info.category);
+  const replacement = image.replace('a'.repeat(64), 'b'.repeat(64));
+  await stageImage(replacement);
+  await write('update', { image_id, info: {}, path: replacement });
+  await login();
+  const updated = (await search()).results[0];
+  assert.equal(updated.image_id, image_id);
+  assert.equal(updated.image_path, replacement);
+  assert.deepEqual(updated.info, edited.info);
 });
 
 test('invalid banner replacement rolls back all seven positions', async () => {
