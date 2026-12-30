@@ -23,6 +23,9 @@ async function checkLayout(page) {
     [1440, 1080, 24, 5]
   ]) {
     await page.setViewportSize({ width: viewport, height: 900 });
+    const logo = page.locator('img[src*="/wuwish-site/main_logo.png"]').last();
+    const width = await logo.evaluate((img) => img.getBoundingClientRect().width);
+    assert.equal(width, Math.min(678, container - 2 * padding) / 2, 'Footer logo at ' + viewport);
     const actual = await grid.evaluate((el) => {
       const style = getComputedStyle(el);
       return [

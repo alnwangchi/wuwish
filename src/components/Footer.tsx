@@ -11,16 +11,9 @@ const Footer = () => {
   return (
     <div className="bg-primary-yellow pb-5 font-cubic">
       <div className="container relative flex flex-col items-center justify-center gap-3 lg:flex-row">
-        <div className="text-center text-primary-dk">
-          <Link href="/" className="z-20 block h-fit">
-            <Image
-              src={mainLogo}
-              layout="responsive"
-              sizes="(max-width: 400px) 200px,
-              300px"
-              alt="神龍變裝"
-              className="block"
-            />
+        <div className="w-full text-center text-primary-dk">
+          <Link href="/" className="z-20 mx-auto block w-1/2 max-w-[339px]">
+            <Image src={mainLogo} alt="神龍變裝" className="block h-auto w-full" />
           </Link>
           {/* <TawkLauncher /> */}
           <p>台北市漢中街150號2樓 </p>
