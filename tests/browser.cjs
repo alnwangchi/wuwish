@@ -39,6 +39,23 @@ async function checkLayout(page) {
   console.log('Layout OK: 390, 640, 768, 1024, 1440');
 }
 
+async function checkPagination(page) {
+  const items = page.locator('.ant-pagination-item');
+  await items.last().waitFor();
+  assert.equal(await items.count(), 7);
+  const second = page.locator('.ant-pagination-item-2');
+  await second.hover();
+  assert.ok(
+    await items.evaluateAll((nodes) =>
+      nodes.every((node) => getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)')
+    ),
+    'Page buttons stay transparent, including active and hovered numbers'
+  );
+  await second.click();
+  await page.waitForURL((url) => url.searchParams.get('page') === '2');
+  await page.locator('.ant-pagination-item-2.ant-pagination-item-active').waitFor();
+}
+
 // Isolated Chrome tests allow only the local build. Never forward fixtures or writes.
 async function fixtures(page, origin, admin) {
   const writes = [];
@@ -78,7 +95,7 @@ async function fixtures(page, origin, admin) {
         }
       });
     if (endpoint === '/api/images/search')
-      return route.fulfill({ json: { results: [product], total_count: 1 } });
+      return route.fulfill({ json: { results: [product], total_count: admin ? 1 : 175 } });
     if (endpoint === '/api/images/' + product.image_id) return route.fulfill({ json: product });
     if (endpoint === '/api/banners')
       return route.fulfill({
@@ -271,6 +288,7 @@ async function browserCheck(origin, isolated = false) {
       }
       await page.goto(origin + '/product-rent/disney');
       const item = await loaded(page, card);
+      if (isolated) await checkPagination(page);
       const href = await item.locator('..').getAttribute('href');
       await item.click();
       await page.waitForURL(origin + href);
@@ -289,6 +307,7 @@ async function browserCheck(origin, isolated = false) {
       );
       await page.getByRole('button', { name: '搜尋服裝', exact: true }).waitFor();
       await loaded(page, card);
+      if (isolated) await checkPagination(page);
       await page.goto(origin + '/dashboard/list');
       await page.waitForURL(origin + '/login');
       await page.locator('form input[type="password"]').waitFor();

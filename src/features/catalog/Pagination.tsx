@@ -26,6 +26,7 @@ const Pagination: FC<PaginationPropsCustomize> = ({ current, total = 0, onChange
   return (
     <div className="flex flex-col gap-10 pt-4 md:flex-row md:gap-2">
       <AntdPagination
+        className="[&_.ant-pagination-item]:bg-transparent"
         current={current}
         onChange={onChange}
         total={total}
