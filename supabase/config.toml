@@ -1,0 +1,9 @@
+project_id = "wuwish"
+
+# Both endpoints implement their own authentication. Do not enable by
+# deploying alone; notifications remain disabled in the database.
+[functions.line-monthly-notify]
+verify_jwt = false
+
+[functions.line-group-discovery]
+verify_jwt = false
