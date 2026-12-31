@@ -75,3 +75,6 @@ CHECK_BROWSER=true npm run test:preview
 - JSON 預設限制 16 KiB，批次刪除限制 256 KiB。圖片維持每張 4 MiB，另保留 128 KiB 給表單。限制也套用於沒有 Content-Length 的請求。檔案須能由 Sharp 讀取，單幀最多 4,000 萬像素，動畫總計最多 8,000 萬像素。
 - 網站限制外站嵌入、外部 base URI、物件嵌入、裝置權限及 MIME 嗅探。預覽環境保留禁止索引設定。
 - 2026-12-26 已將五筆分類代碼為「卡通/動漫」的出租商品及關聯同步改為 `cartoonsanimations`。新站由 1,018 筆增為 1,023 筆，總數維持 4,485。原始快照不變，日後從舊站同步時須保留該對照。回歸測試中的固定總數以這次快照為準，正式新增或下架商品後需跟著調整驗收基準。
+## 每月 LINE 通知
+
+排程與狀態管理獨立於前台／後台 API，透過 Supabase Cron、Edge Functions 和私有 outbox 發送 LINE 官方帳號通知。完整設定、測試與切換方式見 [每月 LINE 通知](./Line-Monthly-Notification.md)。功能預設停用，須經真實群組驗收及舊排程交接後才啟用。
